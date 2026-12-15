@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- VERSION: historial_vehiculo.html | Versión: 1.1 -->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -8,7 +9,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     body { background: #eef2f6; color: #0f172a; padding: 16px 12px 48px; line-height: 1.45; }
     .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 16px; padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); overflow-wrap: anywhere; word-break: break-word; }
     .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 12px; }
     h1 { font-size: 1.25rem; font-weight: 900; color: #0f172a; }
     h2 { font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 10px; }
@@ -36,7 +37,7 @@
 
     .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
     .photo-card { border: 1.5px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #f8fafc; cursor: pointer; }
-    .photo-card img { width: 100%; height: 135px; object-fit: cover; display: block; }
+    .photo-card img { width: 100%; height: 135px; object-fit: cover; display: block; background: #e2e8f0; }
     .photo-cap { padding: 7px 9px; font-size: 0.76rem; }
 
     .btn-print { padding: 8px 14px; border-radius: 10px; background: #1e293b; color: #fff; border: none; font-size: 0.82rem; font-weight: 800; cursor: pointer; }
@@ -90,6 +91,13 @@
   <script>
     const SUPA_URL_DEF = "https://qptmgsjtsmpmhshttevq.supabase.co";
     const SUPA_KEY_DEF = "sb_publishable_Y0F-LF1kso_ZVRr7whbXPw_mYgRAolP";
+    const KM_POR_MILLA = 1.609344;
+    const SVG_IMG_FALLBACK = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">' +
+      '<rect width="240" height="160" fill="#e2e8f0"/>' +
+      '<text x="120" y="84" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#64748b">Imagen no disponible</text>' +
+      '</svg>'
+    );
 
     function esc(s) {
       var val = (s === null || s === undefined) ? "" : String(s);
@@ -100,6 +108,32 @@
         if (c === '"') return "&quot;";
         return "&#39;";
       });
+    }
+
+    function parsearNumeroKm(val) {
+      if (val === null || val === undefined || val === "") return 0;
+      if (typeof val === "number") return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+      var s = String(val).trim();
+      if (!s) return 0;
+      var limpio = s.replace(/[^0-9.,]/g, "");
+      if (!limpio) return 0;
+      if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) {
+        limpio = limpio.replace(/\./g, "");
+      } else if (/^\d{1,3}(,\d{3})+$/.test(limpio)) {
+        limpio = limpio.replace(/,/g, "");
+      } else {
+        limpio = limpio.replace(/,/g, ".");
+      }
+      var n = Number(limpio);
+      return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+    }
+
+    function esRegistroVideo(item) {
+      if (!item) return false;
+      var id = String(item.id_foto || "").toUpperCase();
+      var desc = String(item.descripcion || "").toUpperCase();
+      var url = String(item.url_full || item.url_thumb || "").toLowerCase();
+      return id.startsWith("VID-") || desc.startsWith("[VIDEO") || url.indexOf("/videotaller/") !== -1 || /\.(mp4|webm|mov|m4v|mkv|avi)(\?|#|$)/i.test(url);
     }
 
     function fmtFechaHora(iso) {
@@ -141,9 +175,22 @@
       var lb = document.getElementById("vh-lightbox");
       var img = document.getElementById("vh-lb-img");
       var tit = document.getElementById("vh-lb-title");
-      if (img) img.src = url;
+      if (img) {
+        img.onerror = function() { img.onerror = null; img.src = SVG_IMG_FALLBACK; };
+        img.src = url || SVG_IMG_FALLBACK;
+      }
       if (tit) tit.textContent = titulo || "Evidencia del Vehículo";
       if (lb) lb.classList.remove("hidden");
+    }
+
+    function abrirVhLightboxPorIndice(idx) {
+      var st = window._vhEstadoActual || {};
+      var lista = Array.isArray(st.fotosSoloImg) ? st.fotosSoloImg : [];
+      var f = lista[idx];
+      if (!f) return;
+      var u = f.url_full || f.url_thumb || "";
+      var cap = String(f.descripcion || "").replace(/\[VIDEO(?::[^\]]*)?\]/gi, "").trim();
+      abrirVhLightbox(u, "Foto " + (idx + 1) + (cap ? " • " + cap : ""));
     }
 
     function cerrarVhLightbox() {
@@ -154,28 +201,29 @@
     }
 
     function construirHtmlVista(state) {
-      var tallerCfg = state.tallerCfg;
-      var placaTxt = state.placaTxt;
-      var vehIdTxt = state.vehIdTxt;
-      var tid = state.tid;
-      var tituloVeh = state.tituloVeh;
-      var colorVeh = state.colorVeh;
-      var clienteVeh = state.clienteVeh;
-      var kmActual = state.kmActual;
-      var recsVeh = state.recsVeh;
-      var historialCombinado = state.historialCombinado;
-      var fotosSoloImg = state.fotosSoloImg;
+      var tallerCfg = state.tallerCfg || { nombre: "Taller Automotriz" };
+      var placaTxt = state.placaTxt || "-";
+      var vehIdTxt = state.vehIdTxt || "";
+      var tid = state.tid || "TALLER_DEFAULT";
+      var tituloVeh = state.tituloVeh || placaTxt;
+      var colorVeh = state.colorVeh || "-";
+      var clienteVeh = state.clienteVeh || "-";
+      var kmActual = Number(state.kmActual || 0) || 0;
+      var esMillas = !!state.esMillas;
+      var valTablero = esMillas ? Math.round(kmActual / KM_POR_MILLA) : kmActual;
+      var uDist = esMillas ? "mi" : "km";
+      var recsVeh = Array.isArray(state.recsVeh) ? state.recsVeh : [];
+      var historialCombinado = Array.isArray(state.historialCombinado) ? state.historialCombinado : [];
+      var fotosSoloImg = Array.isArray(state.fotosSoloImg) ? state.fotosSoloImg : [];
 
       var proximosHtml = recsVeh.length
         ? `<div class="next-grid">${recsVeh.map(function(rec) {
-            var cadaKm = Number(rec.cada_km || 0);
-            var cadaMeses = Number(rec.cada_meses || 0);
-            var ultKm = Number(rec.ultimo_km || kmActual || 0);
+            var cadaKm = parsearNumeroKm(rec.cada_km);
+            var cadaMeses = Number(rec.cada_meses || 0) || 0;
+            var ultKm = parsearNumeroKm(rec.ultimo_km) || kmActual;
             var proxKm = cadaKm > 0 ? (ultKm + cadaKm) : 0;
-            var uDist = esMillas ? "mi" : "km";
-            var cadaDisp = esMillas ? Math.round(cadaKm / 1.609344) : cadaKm;
-            var proxDisp = esMillas ? Math.round(proxKm / 1.609344) : proxKm;
-            var actDisp = esMillas ? valTablero : kmActual;
+            var cadaDisp = esMillas ? Math.round(cadaKm / KM_POR_MILLA) : cadaKm;
+            var proxDisp = esMillas ? Math.round(proxKm / KM_POR_MILLA) : proxKm;
             var ultFecha = rec.ultima_fecha || new Date().toISOString();
             var proxFechaStr = "-";
             var estadoCls = "al-dia";
@@ -193,7 +241,7 @@
             }
             if (proxKm > 0 && kmActual > 0) {
               var diffKm = proxKm - kmActual;
-              var diffDisp = esMillas ? Math.round(diffKm / 1.609344) : diffKm;
+              var diffDisp = esMillas ? Math.round(diffKm / KM_POR_MILLA) : diffKm;
               if (diffKm <= 0) { estadoCls = "vencido"; estadoBadge = `<span class="badge b-red">Toca ya (${Math.abs(diffDisp)} ${uDist})</span>`; }
               else if (diffKm <= 500 && estadoCls !== "vencido") { estadoCls = "proximo"; estadoBadge = `<span class="badge b-amber">Faltan ${diffDisp} ${uDist}</span>`; }
             }
@@ -205,7 +253,7 @@
                   ${estadoBadge}
                 </div>
                 ${rec.detalle ? `<div class="sub">${esc(rec.detalle)}</div>` : ""}
-                ${proxKm > 0 ? `<div style="font-size:0.84rem; font-weight:700;">${esMillas ? "Próxima mill" : "Próximo km"}: <strong>${proxDisp.toLocaleString("es-VE")} ${uDist}</strong> ${cadaKm > 0 ? `(cada ${cadaDisp.toLocaleString("es-VE")} ${uDist})` : ""}</div>` : ""}
+                ${proxKm > 0 ? `<div style="font-size:0.84rem; font-weight:700;">${esMillas ? "Próximo millaje" : "Próximo km"}: <strong>${proxDisp.toLocaleString("es-VE")} ${uDist}</strong> ${cadaKm > 0 ? `(cada ${cadaDisp.toLocaleString("es-VE")} ${uDist})` : ""}</div>` : ""}
                 ${cadaMeses > 0 ? `<div style="font-size:0.84rem; font-weight:700;">Próxima fecha: <strong>${esc(proxFechaStr)}</strong> (cada ${cadaMeses} mes(es))</div>` : ""}
               </div>
             `;
@@ -214,6 +262,8 @@
 
       var histHtml = historialCombinado.length
         ? historialCombinado.map(function(h) {
+            var kmItem = parsearNumeroKm(h.km);
+            var kmItemDisp = esMillas ? Math.round(kmItem / KM_POR_MILLA) : kmItem;
             return `
               <div class="hist-item">
                 <div class="hist-top">
@@ -222,7 +272,7 @@
                 </div>
                 <div class="hist-meta">
                   Fecha y hora: <strong>${esc(fmtFechaHora(h.fecha))}</strong>
-                  ${h.km > 0 ? ` • ${esMillas ? "Millaje" : "Kilometraje"}: <strong>${(esMillas ? Math.round(h.km / 1.609344) : h.km).toLocaleString("es-VE")} ${esMillas ? "mi" : "km"}</strong>` : ""}
+                  ${kmItem > 0 ? ` • ${esMillas ? "Millaje" : "Kilometraje"}: <strong>${kmItemDisp.toLocaleString("es-VE")} ${uDist}</strong>` : ""}
                 </div>
                 ${h.detalle ? `<div class="hist-detail">${esc(h.detalle)}</div>` : ""}
               </div>
@@ -232,11 +282,11 @@
 
       var fotosHtml = fotosSoloImg.length
         ? `<div class="photo-grid">${fotosSoloImg.map(function(f, i) {
-            var u = f.url_full || f.url_thumb;
+            var u = f.url_full || f.url_thumb || "";
             var cap = String(f.descripcion || "").replace(/\[VIDEO(?::[^\]]*)?\]/gi, "").trim();
             return `
-              <div class="photo-card" onclick="abrirVhLightbox(${JSON.stringify(u)}, ${JSON.stringify("Foto " + (i + 1) + (cap ? " • " + cap : ""))})">
-                <img src="${esc(u)}" alt="Foto vehículo ${i + 1}" loading="lazy" />
+              <div class="photo-card" onclick="abrirVhLightboxPorIndice(${i})">
+                <img src="${esc(u)}" alt="Foto vehículo ${i + 1}" loading="lazy" onerror="this.onerror=null;this.src=SVG_IMG_FALLBACK;" />
                 <div class="photo-cap">
                   <span class="badge b-ok">${esc(f.etapa || "REGISTRO")}</span>
                   ${f.fecha ? `<div class="sub">${esc(fmtFechaHora(f.fecha))}</div>` : ""}
@@ -262,7 +312,7 @@
             <div class="specs">
               <span><strong>Placa:</strong> ${esc(placaTxt)}</span>
               <span><strong>Cliente:</strong> ${esc(clienteVeh)}</span>
-              <span id="vh-ultimo-km-txt">${kmActual > 0 ? `<strong>Último km:</strong> ${kmActual.toLocaleString("es-VE")} km` : ""}</span>
+              <span id="vh-ultimo-km-txt">${valTablero > 0 ? `<strong>${esMillas ? "Último millaje" : "Último km"}:</strong> ${valTablero.toLocaleString("es-VE")} ${uDist}` : ""}</span>
             </div>
           </div>
         </div>
@@ -271,10 +321,10 @@
           <h2>📅 Próximos Servicios Programados</h2>
           <div id="vh-proximos-wrap">${proximosHtml}</div>
           <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;" class="no-print">
-            <span style="font-size:0.84rem; font-weight:700; color:#334155;">¿Quieres actualizar el kilometraje de tu tablero?</span>
+            <span style="font-size:0.84rem; font-weight:700; color:#334155;">¿Quieres actualizar el ${esMillas ? "millaje" : "kilometraje"} de tu tablero?</span>
             <div style="display:flex; gap:8px; align-items:center;">
-              <input type="number" id="vh-km-cliente-inp" step="1" value="${kmActual > 0 ? kmActual : ''}" placeholder="Ej: 115000" style="width:135px; padding:7px 10px; border:1.5px solid #94a3b8; border-radius:9px; font-size:0.86rem; font-weight:700;" />
-              <button type="button" id="vh-btn-upd-km" class="btn-print" style="background:#2563eb;" onclick="guardarKmClienteDesdeVisor(${JSON.stringify(tid)}, ${JSON.stringify(vehIdTxt)}, ${JSON.stringify(placaTxt)})">Actualizar KM</button>
+              <input type="number" id="vh-km-cliente-inp" step="1" min="1" value="${valTablero > 0 ? valTablero : ''}" placeholder="Ej: 115000" style="width:135px; padding:7px 10px; border:1.5px solid #94a3b8; border-radius:9px; font-size:0.86rem; font-weight:700;" />
+              <button type="button" id="vh-btn-upd-km" class="btn-print" style="background:#2563eb;" onclick="guardarKmClienteDesdeVisor()">Actualizar ${esMillas ? "MI" : "KM"}</button>
             </div>
           </div>
         </div>
@@ -311,6 +361,7 @@
       var tareas = [];
       var fotos = [];
       var crmData = { registros: [], recurrencias: [] };
+      var mapaMillasCfg = {};
       var tallerCfg = { nombre: "Taller Automotriz", rif: "", telefono: "", datos: "" };
 
       try {
@@ -342,6 +393,12 @@
               }
             } catch (e) {}
           }
+          if (mapC.vehiculos_millas_v1) {
+            try {
+              var parsedMi = JSON.parse(mapC.vehiculos_millas_v1);
+              if (parsedMi && typeof parsedMi === "object") mapaMillasCfg = parsedMi;
+            } catch (e) {}
+          }
         }
 
         if (Array.isArray(vehRows)) {
@@ -366,163 +423,169 @@
         fotos = (Array.isArray(fotRows) ? fotRows : []).filter(function(f) { return otIdsSet.has(String(f.id_ot)); });
       } catch (e) {}
 
-      var placaTxt = String((vehRow && vehRow.placa) || placaParam || "-").toUpperCase();
-      var vehIdTxt = String((vehRow && vehRow.id_vehiculo) || vehIdParam || "");
-      var tituloVeh = [(vehRow && vehRow.marca) || "", (vehRow && vehRow.modelo) || "", (vehRow && vehRow.anio) || ""].filter(Boolean).join(" ").trim() || placaTxt;
-      var colorVeh = (vehRow && vehRow.color) || (ots[0] && ots[0].color) || "-";
-      var clienteVeh = (vehRow && vehRow.cliente_nombre) || (ots[0] && ots[0].cliente_nombre) || "-";
-      var kmActual = Number((vehRow && (vehRow.km_actual || vehRow.kilometraje)) || (ots[0] && ots[0].kilometraje) || 0);
-      (crmData.registros || []).forEach(function(r) {
-        var matchPlaca = placaTxt && String(r.placa || "").trim().toUpperCase() === placaTxt;
-        var matchVeh = vehIdTxt && String(r.id_vehiculo || "").trim() === vehIdTxt;
-        if (matchPlaca || matchVeh) {
-          var rk = Number(r.kilometraje || r.km || 0) || 0;
-          if (rk > kmActual) kmActual = rk;
-        }
-      });
+      try {
+        var placaTxt = String((vehRow && vehRow.placa) || placaParam || "-").toUpperCase();
+        var vehIdTxt = String((vehRow && vehRow.id_vehiculo) || vehIdParam || "");
+        var tituloVeh = [(vehRow && vehRow.marca) || "", (vehRow && vehRow.modelo) || "", (vehRow && vehRow.anio) || ""].filter(Boolean).join(" ").trim() || placaTxt;
+        var colorVeh = (vehRow && vehRow.color) || (ots[0] && ots[0].color) || "-";
+        var clienteVeh = (vehRow && vehRow.cliente_nombre) || (ots[0] && ots[0].cliente_nombre) || "-";
 
-      var historialCombinado = [];
-      (crmData.registros || []).forEach(function(r) {
-        var matchPlaca = placaTxt && String(r.placa || "").trim().toUpperCase() === placaTxt;
-        var matchVeh = vehIdTxt && String(r.id_vehiculo || "").trim() === vehIdTxt;
-        if (matchPlaca || matchVeh) {
-          historialCombinado.push({
-            fecha: r.fecha || r.fecha_hora || "",
-            servicio: r.servicio || r.titulo || "Mantenimiento",
-            detalle: r.detalle || r.insumo || r.observacion || "",
-            km: Number(r.kilometraje || r.km || 0),
-            origen: r.origen || "CRM",
-            id_ot: r.id_ot || ""
-          });
-        }
-      });
+        var esMillas = !!(
+          (vehRow && String(vehRow.unidad_km || "").trim().toUpperCase() === "MI")
+          || (vehRow && (String(vehRow.millas_inicial || "").trim() || String(vehRow.millas_actual || "").trim()))
+          || (vehIdTxt && mapaMillasCfg[vehIdTxt])
+          || (placaTxt && (mapaMillasCfg["PLACA:" + placaTxt] || mapaMillasCfg[placaTxt]))
+        );
 
-      ots.forEach(function(o) {
-        var yaEnCrm = historialCombinado.some(function(h) { return h.id_ot && String(h.id_ot) === String(o.id_ot); });
-        if (!yaEnCrm) {
-          var tsOt = tareas.filter(function(t) { return String(t.id_ot) === String(o.id_ot); });
-          var descSrv = tsOt.map(function(t) { return t.descripcion || t.nombre; }).filter(Boolean).join(", ");
-          historialCombinado.push({
-            fecha: o.fecha_ingreso || o.fecha || "",
-            servicio: descSrv || o.motivo_ingreso || "Orden de Trabajo",
-            detalle: [o.motivo_ingreso ? "Motivo: " + o.motivo_ingreso : "", o.diagnostico_mecanico ? "Diagnóstico: " + o.diagnostico_mecanico : ""].filter(Boolean).join(" • "),
-            km: Number(o.kilometraje || 0),
-            origen: "Orden " + o.id_ot,
-            id_ot: o.id_ot
-          });
-        }
-      });
-
-      historialCombinado.sort(function(a, b) { return String(b.fecha || "").localeCompare(String(a.fecha || "")); });
-
-      var recsVeh = (crmData.recurrencias || []).filter(function(rec) {
-        return (vehIdTxt && String(rec.id_vehiculo) === vehIdTxt)
-          || (placaTxt && String(rec.placa || "").trim().toUpperCase() === placaTxt);
-      }).map(function(r) { return Object.assign({}, r); });
-
-      ots.filter(function(o) {
-        return ["LISTO", "ENTREGADO"].includes(String(o.estado || "").toUpperCase());
-      }).forEach(function(o) {
-        var ts = tareas.filter(function(t) { return String(t.id_ot) === String(o.id_ot); });
-        var kmOt = Number(o.kilometraje || kmActual || 0) || 0;
-        var fecOt = o.fecha_ingreso || o.fecha || new Date().toISOString();
-        var nombres = ts.length
-          ? ts.map(function(t) { return String(t.descripcion || t.nombre || "").replace(/\s*\[PRUEBA_RUTA\]/gi, "").trim(); }).filter(function(x) { return x && !/^prueba de ruta terminada$/i.test(x); })
-          : [String(o.motivo_ingreso || "").trim()].filter(Boolean);
-        nombres.forEach(function(nom) {
-          if (/aceite|pastilla|freno|fluido|filtro|buj[ií]a|correa|preventivo|afinaci[oó]n|entonaci[oó]n|transmisi[oó]n/i.test(nom)) {
-            var yaEsta = recsVeh.some(function(rv) { return String(rv.servicio || "").trim().toLowerCase() === nom.toLowerCase(); });
-            if (!yaEsta) {
-              recsVeh.push({
-                id_rec: "REC-AUTO-" + String(o.id_ot) + "-" + nom.slice(0, 8),
-                id_vehiculo: vehIdTxt,
-                placa: placaTxt,
-                servicio: nom,
-                detalle: o.motivo_ingreso ? ("Motivo: " + o.motivo_ingreso) : "",
-                cada_km: 15000,
-                cada_meses: 6,
-                ultimo_km: kmOt,
-                ultima_fecha: fecOt
-              });
-            }
+        var kmActual = parsearNumeroKm(vehRow && (vehRow.km_actual || vehRow.kilometraje))
+          || parsearNumeroKm(ots[0] && ots[0].kilometraje)
+          || 0;
+        (crmData.registros || []).forEach(function(r) {
+          var matchPlaca = placaTxt && String(r.placa || "").trim().toUpperCase() === placaTxt;
+          var matchVeh = vehIdTxt && String(r.id_vehiculo || "").trim() === vehIdTxt;
+          if (matchPlaca || matchVeh) {
+            var rk = parsearNumeroKm(r.kilometraje || r.km);
+            if (rk > kmActual) kmActual = rk;
           }
         });
-      });
 
-      var fotosSoloImg = fotos.filter(function(f) {
-        var u = f.url_full || f.url_thumb || "";
-        return u && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u);
-      });
+        var historialCombinado = [];
+        (crmData.registros || []).forEach(function(r) {
+          var matchPlaca = placaTxt && String(r.placa || "").trim().toUpperCase() === placaTxt;
+          var matchVeh = vehIdTxt && String(r.id_vehiculo || "").trim() === vehIdTxt;
+          if (matchPlaca || matchVeh) {
+            historialCombinado.push({
+              fecha: r.fecha || r.fecha_hora || "",
+              servicio: r.servicio || r.titulo || "Mantenimiento",
+              detalle: r.detalle || r.insumo || r.observacion || "",
+              km: parsearNumeroKm(r.kilometraje || r.km),
+              origen: r.origen || "CRM",
+              id_ot: r.id_ot || ""
+            });
+          }
+        });
 
-      var estadoActual = {
-        tallerCfg: tallerCfg,
-        placaTxt: placaTxt,
-        vehIdTxt: vehIdTxt,
-        tid: tid,
-        tituloVeh: tituloVeh,
-        colorVeh: colorVeh,
-        clienteVeh: clienteVeh,
-        kmActual: kmActual,
-        recsVeh: recsVeh,
-        historialCombinado: historialCombinado,
-        fotosSoloImg: fotosSoloImg,
-        crmData: crmData
-      };
-      window._vhEstadoActual = estadoActual;
-      appEl.innerHTML = construirHtmlVista(estadoActual);
+        ots.forEach(function(o) {
+          var yaEnCrm = historialCombinado.some(function(h) { return h.id_ot && String(h.id_ot) === String(o.id_ot); });
+          if (!yaEnCrm) {
+            var tsOt = tareas.filter(function(t) { return String(t.id_ot) === String(o.id_ot); });
+            var descSrv = tsOt.map(function(t) { return t.descripcion || t.nombre; }).filter(Boolean).join(", ");
+            historialCombinado.push({
+              fecha: o.fecha_ingreso || o.fecha || "",
+              servicio: descSrv || o.motivo_ingreso || "Orden de Trabajo",
+              detalle: [o.motivo_ingreso ? "Motivo: " + o.motivo_ingreso : "", o.diagnostico_mecanico ? "Diagnóstico: " + o.diagnostico_mecanico : ""].filter(Boolean).join(" • "),
+              km: parsearNumeroKm(o.kilometraje),
+              origen: "Orden " + o.id_ot,
+              id_ot: o.id_ot
+            });
+          }
+        });
+
+        historialCombinado.sort(function(a, b) { return String(b.fecha || "").localeCompare(String(a.fecha || "")); });
+
+        var recsVeh = (crmData.recurrencias || []).filter(function(rec) {
+          return (vehIdTxt && String(rec.id_vehiculo) === vehIdTxt)
+            || (placaTxt && String(rec.placa || "").trim().toUpperCase() === placaTxt);
+        }).map(function(r) { return Object.assign({}, r); });
+
+        ots.filter(function(o) {
+          return ["LISTO", "ENTREGADO"].includes(String(o.estado || "").toUpperCase());
+        }).forEach(function(o) {
+          var ts = tareas.filter(function(t) { return String(t.id_ot) === String(o.id_ot); });
+          var kmOt = parsearNumeroKm(o.kilometraje) || kmActual || 0;
+          var fecOt = o.fecha_ingreso || o.fecha || new Date().toISOString();
+          var nombres = ts.length
+            ? ts.map(function(t) { return String(t.descripcion || t.nombre || "").replace(/\s*\[PRUEBA_RUTA\]/gi, "").trim(); }).filter(function(x) { return x && !/^prueba de ruta terminada$/i.test(x); })
+            : [String(o.motivo_ingreso || "").trim()].filter(Boolean);
+          nombres.forEach(function(nom) {
+            if (/aceite|pastilla|freno|fluido|filtro|buj[ií]a|correa|preventivo|afinaci[oó]n|entonaci[oó]n|transmisi[oó]n/i.test(nom)) {
+              var yaEsta = recsVeh.some(function(rv) { return String(rv.servicio || "").trim().toLowerCase() === nom.toLowerCase(); });
+              if (!yaEsta) {
+                recsVeh.push({
+                  id_rec: "REC-AUTO-" + String(o.id_ot) + "-" + nom.slice(0, 8),
+                  id_vehiculo: vehIdTxt,
+                  placa: placaTxt,
+                  servicio: nom,
+                  detalle: o.motivo_ingreso ? ("Motivo: " + o.motivo_ingreso) : "",
+                  cada_km: 15000,
+                  cada_meses: 6,
+                  ultimo_km: kmOt,
+                  ultima_fecha: fecOt
+                });
+              }
+            }
+          });
+        });
+
+        var fotosSoloImg = fotos.filter(function(f) {
+          var u = f && (f.url_full || f.url_thumb || "");
+          return !!u && !esRegistroVideo(f);
+        });
+
+        var estadoActual = {
+          tallerCfg: tallerCfg,
+          placaTxt: placaTxt,
+          vehIdTxt: vehIdTxt,
+          tid: tid,
+          tituloVeh: tituloVeh,
+          colorVeh: colorVeh,
+          clienteVeh: clienteVeh,
+          kmActual: kmActual,
+          esMillas: esMillas,
+          recsVeh: recsVeh,
+          historialCombinado: historialCombinado,
+          fotosSoloImg: fotosSoloImg,
+          crmData: crmData
+        };
+        window._vhEstadoActual = estadoActual;
+        appEl.innerHTML = construirHtmlVista(estadoActual);
+      } catch (errRender) {
+        console.error("Error renderizando historial del vehículo:", errRender);
+        appEl.innerHTML = `<div class="card"><h2>Error al mostrar el historial</h2><p class="muted">No se pudo construir la vista del vehículo (${esc(errRender && errRender.message ? errRender.message : "Error inesperado")}).</p></div>`;
+      }
     }
 
-    async function guardarKmClienteDesdeVisor(tid, vid, placa) {
-      var inp = document.getElementById("vh-km-cliente-inp");
-      var nuevoKm = Number(inp && inp.value ? inp.value : 0) || 0;
+    async function guardarKmClienteDesdeVisor() {
       var st = window._vhEstadoActual || {};
+      var tid = st.tid || "TALLER_DEFAULT";
+      var vid = st.vehIdTxt || "";
+      var placa = st.placaTxt || "";
+      var esMillas = !!st.esMillas;
+      var uDist = esMillas ? "mi" : "km";
+
+      var inp = document.getElementById("vh-km-cliente-inp");
+      var nuevoValTablero = Number(inp && inp.value ? inp.value : 0) || 0;
       var kmRegistrado = Number(st.kmActual || 0) || 0;
+      var valRegistradoTablero = esMillas ? Math.round(kmRegistrado / KM_POR_MILLA) : kmRegistrado;
 
-      if (!(nuevoKm > 0)) {
-        mostrarPopupKm("Advertencia", "Ingresa un kilometraje válido mayor a 0.", true);
+      if (!(nuevoValTablero > 0)) {
+        mostrarPopupKm("Advertencia", "Ingresa un " + (esMillas ? "millaje" : "kilometraje") + " válido mayor a 0.", true);
         return;
       }
-      if (kmRegistrado > 0 && nuevoKm < kmRegistrado) {
-        mostrarPopupKm("Advertencia", "No se puede colocar un kilometraje por debajo del que ya está establecido (" + kmRegistrado.toLocaleString("es-VE") + " km).", true);
-        if (inp) inp.value = String(kmRegistrado);
+      if (valRegistradoTablero > 0 && nuevoValTablero < valRegistradoTablero) {
+        mostrarPopupKm("Advertencia", "No se puede colocar un valor por debajo del ya registrado (" + valRegistradoTablero.toLocaleString("es-VE") + " " + uDist + ").", true);
+        if (inp) inp.value = String(valRegistradoTablero);
         return;
       }
 
-      // Mostrar ventana emergente de inmediato mientras guarda en Supabase
-      mostrarPopupKm("Kilometraje actualizado", "Guardando en Supabase...", false);
+      var nuevoKm = esMillas ? Math.round(nuevoValTablero * KM_POR_MILLA) : Math.round(nuevoValTablero);
+
+      mostrarPopupKm(esMillas ? "Millaje actualizado" : "Kilometraje actualizado", "Guardando en Supabase...", false);
 
       if (st && typeof st.kmActual !== "undefined") {
         st.kmActual = nuevoKm;
         st.historialCombinado = [{
           fecha: new Date().toISOString(),
-          servicio: "Reporte de Kilometraje del Cliente",
-          detalle: "Actualizado por el cliente desde el enlace del vehículo: " + nuevoKm.toLocaleString("es-VE") + " km",
+          servicio: esMillas ? "Reporte de Millaje del Cliente" : "Reporte de Kilometraje del Cliente",
+          detalle: "Actualizado por el cliente desde el enlace del vehículo: " + nuevoValTablero.toLocaleString("es-VE") + " " + uDist,
           km: nuevoKm,
           origen: "Cliente (QR)",
           id_ot: ""
         }].concat(st.historialCombinado || []);
 
-        var kmSpan = document.getElementById("vh-ultimo-km-txt");
-        if (kmSpan) kmSpan.innerHTML = `<strong>Último km:</strong> ${nuevoKm.toLocaleString("es-VE")} km`;
-        var histTitle = document.getElementById("vh-hist-title");
-        if (histTitle) histTitle.textContent = `🛠 Historial de Mantenimientos (${st.historialCombinado.length})`;
-        var histWrap = document.getElementById("vh-hist-wrap");
-        if (histWrap) {
-          histWrap.innerHTML = st.historialCombinado.map(function(h) {
-            return `
-              <div class="hist-item">
-                <div class="hist-top">
-                  <span class="hist-title">${esc(h.servicio)}</span>
-                  <span class="badge b-blue">${esc(h.origen || "REGISTRO")}</span>
-                </div>
-                <div class="hist-meta">
-                  Fecha y hora: <strong>${esc(fmtFechaHora(h.fecha))}</strong>
-                  ${h.km > 0 ? ` • Kilometraje: <strong>${h.km.toLocaleString("es-VE")} km</strong>` : ""}
-                </div>
-                ${h.detalle ? `<div class="hist-detail">${esc(h.detalle)}</div>` : ""}
-              </div>
-            `;
-          }).join("");
+        var appEl = document.getElementById("veh-hist-app");
+        if (appEl) {
+          appEl.innerHTML = construirHtmlVista(st);
         }
       }
 
@@ -541,10 +604,12 @@
           filtroUrl = `${SUPA_URL_DEF}/rest/v1/vehiculos?placa=eq.${encodeURIComponent(String(placa).toUpperCase())}`;
         }
         if (filtroUrl) {
+          var patchBody = { km_actual: nuevoKm, kilometraje: nuevoKm, fecha_actualizacion: new Date().toISOString() };
+          if (esMillas) patchBody.millas_actual = String(nuevoValTablero);
           await fetch(filtroUrl, {
             method: "PATCH",
             headers: headers,
-            body: JSON.stringify({ km_actual: nuevoKm, kilometraje: nuevoKm, fecha_actualizacion: new Date().toISOString() })
+            body: JSON.stringify(patchBody)
           }).catch(function() {});
         }
 
@@ -561,10 +626,11 @@
             placa: String(placa || "").toUpperCase(),
             fecha: new Date().toISOString(),
             kilometraje: nuevoKm,
-            servicio: "Reporte de Kilometraje del Cliente",
-            detalle: "Actualizado por el cliente desde el enlace del vehículo: " + nuevoKm.toLocaleString("es-VE") + " km",
+            servicio: esMillas ? "Reporte de Millaje del Cliente" : "Reporte de Kilometraje del Cliente",
+            detalle: "Actualizado por el cliente desde el enlace del vehículo: " + nuevoValTablero.toLocaleString("es-VE") + " " + uDist,
             origen: "Cliente (QR)"
           });
+          st.crmData = crmCur;
           await fetch(`${SUPA_URL_DEF}/rest/v1/configuracion?on_conflict=id_cfg`, {
             method: "POST",
             headers: {
@@ -582,12 +648,20 @@
           }).catch(function() {});
         } catch (eCrm) {}
 
-        mostrarPopupKm("Kilometraje actualizado", "Guardado en Supabase (" + nuevoKm.toLocaleString("es-VE") + " km).", false);
+        mostrarPopupKm(
+          esMillas ? "Millaje actualizado" : "Kilometraje actualizado",
+          "Guardado en Supabase (" + nuevoValTablero.toLocaleString("es-VE") + " " + uDist + ").",
+          false
+        );
         setTimeout(function() {
           ocultarPopupKm();
         }, 1200);
       } catch (e) {
-        mostrarPopupKm("Kilometraje actualizado", "Actualizado en pantalla.", false);
+        mostrarPopupKm(
+          esMillas ? "Millaje actualizado" : "Kilometraje actualizado",
+          "Actualizado en pantalla.",
+          false
+        );
         setTimeout(function() {
           ocultarPopupKm();
         }, 1200);
