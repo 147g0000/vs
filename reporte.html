@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reporte de Orden</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{background:#eef2f6;color:#0f172a;padding:14px 12px 40px;line-height:1.45}
+  .wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .card{background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:12px}
+  .hdr-brand{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:220px}
+  .hdr-logo{width:54px;height:54px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid #cbd5e1;padding:3px;flex-shrink:0}
+  h1{font-size:1.25rem;font-weight:900;color:#0f172a}
+  h2{font-size:1.02rem;font-weight:800;margin-bottom:10px;color:#0f172a}
+  .sub{font-size:.8rem;color:#64748b;font-weight:600;margin-top:2px}
+  .banner{background:#f8fafc;border:1.5px solid #cbd5e1;border-left:5px solid #2563eb;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .veh-title{font-size:1.15rem;font-weight:900;color:#0f172a}
+  .specs{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:.88rem}
+  .box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px 13px;font-size:.88rem}
+  .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.72rem;font-weight:800;text-transform:uppercase}
+  .b-gray{background:#e2e8f0;color:#334155}
+  .b-blue{background:#dbeafe;color:#1d4ed8}
+  .b-amber{background:#fef3c7;color:#b45309}
+  .b-ok{background:#dcfce7;color:#15803d}
+  .b-no{background:#e2e8f0;color:#475569}
+  .b-red{background:#fee2e2;color:#b91c1c}
+  .b-purple{background:#ede9fe;color:#6d28d9}
+  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+  .photo-card{border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#f8fafc;cursor:pointer}
+  .photo-card img{width:100%;height:135px;object-fit:cover;display:block}
+  .photo-cap{padding:6px 8px}
+  .photo-desc{font-size:.76rem;color:#334155;margin-top:4px;font-weight:600}
+  .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:8px}
+  .video-card{border:1.5px solid #c4b5fd;border-radius:12px;overflow:hidden;background:#f8fafc}
+  .video-card video{width:100%;height:175px;object-fit:cover;display:block;background:#0f172a}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left}
+  th{font-size:.74rem;text-transform:uppercase;color:#64748b}
+  .tot-box{margin-top:12px;padding:12px 14px;border-radius:12px;background:#dcfce7;border:1px solid #86efac;font-size:.92rem;display:flex;flex-direction:column;gap:4px}
+  .chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px;margin-top:8px}
+  .chk-item{padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;font-size:.83rem}
+  .chk-item.ok{background:#f0fdf4;border-color:#86efac}
+  .chk-item.no{background:#f8fafc;opacity:.85}
+  .chk-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700}
+  .chk-note{font-size:.76rem;color:#475569;margin-top:3px}
+  .car-wrap{display:grid;grid-template-columns:minmax(210px,260px) 1fr;gap:14px;align-items:start;margin-top:8px}
+  @media(max-width:640px){.car-wrap{grid-template-columns:1fr}}
+  .car-stage{position:relative;width:100%;max-width:260px;margin:0 auto;border:1.5px solid #cbd5e1;border-radius:14px;padding:10px;background:#f8fafc;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
+  .car-stage:hover{transform:scale(1.02);box-shadow:0 6px 16px rgba(15,23,42,.12)}
+  .car-svg-box{position:relative;width:100%;aspect-ratio:3/5}
+  .car-svg-box svg{width:100%;height:100%;display:block}
+  .car-pin{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:999px;color:#fff;font-size:.7rem;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 8px rgba(15,23,42,.35)}
+  .car-pin.abolladura{background:#d97706}
+  .car-pin.rayadura{background:#dc2626}
+  .car-pin.defecto{background:#7c3aed}
+  .marca-row{padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:7px;font-size:.84rem;background:#f8fafc}
+  .firma-box{border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;background:#f8fafc;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .firma-box img{max-height:110px;max-width:260px;object-fit:contain;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px}
+  .muted{font-size:.85rem;color:#64748b}
+
+  .car-modal{position:fixed;inset:0;background:rgba(15,23,42,.92);display:none;flex-direction:column;z-index:105;color:#fff}
+  .car-modal.open{display:flex}
+  .car-modal-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.45);font-weight:800}
+  .car-modal-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .car-modal-stage{width:100%;max-width:320px;background:#fff;border-radius:16px;padding:10px;border:2px solid #cbd5e1}
+  .car-modal-stage .car-pin{width:24px;height:24px;font-size:.74rem}
+  .car-modal-list{width:100%;max-width:680px;background:#fff;color:#0f172a;border-radius:16px;padding:14px}
+
+  .lb{position:fixed;inset:0;background:rgba(15,23,42,.94);display:none;flex-direction:column;z-index:99;color:#fff}
+  .lb.open{display:flex}
+  .lb-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.45);font-weight:800}
+  .lb-body{flex:1;display:flex;align-items:center;justify-content:center;position:relative;padding:12px}
+  .lb-body img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:10px}
+  .lb-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.2);color:#fff;border:none;width:42px;height:42px;border-radius:50%;font-size:1.4rem;font-weight:900;cursor:pointer}
+  .lb-prev{left:10px}.lb-next{right:10px}
+  .lb-close{background:#fff;color:#dc2626;border:1px solid #dc2626;border-radius:8px;padding:4px 10px;font-weight:900;cursor:pointer}
+  .lb-bot{padding:10px 16px;background:rgba(0,0,0,.5);font-size:.85rem}
+  .rep-ver-corner{margin-top:6px;text-align:right;font-size:.76rem;color:#64748b;font-weight:600}
+  .card,.box,.banner,.veh-title,.marca-row,.photo-desc,td{overflow-wrap:anywhere;word-break:break-word}
+</style>
+</head>
+<body>
+<div class="wrap" id="reporte-app">
+  <div class="card"><p class="muted">Cargando reporte de orden...</p></div>
+</div>
+
+<div class="car-modal" id="car-expand-modal" onclick="cerrarCarroceriaExpandida()">
+  <div class="car-modal-top">
+    <span>Detalle de Carrocería</span>
+    <button type="button" class="lb-close" onclick="cerrarCarroceriaExpandida()">✕</button>
+  </div>
+  <div class="car-modal-body" onclick="event.stopPropagation()" id="car-expand-content"></div>
+</div>
+
+<div class="lb" id="rep-lb" onclick="cerrarRepLb()">
+  <div class="lb-top">
+    <span id="rep-lb-cnt">1 / 1</span>
+    <button type="button" class="lb-close" onclick="cerrarRepLb()">✕</button>
+  </div>
+  <div class="lb-body" onclick="event.stopPropagation()">
+    <button type="button" class="lb-btn lb-prev" onclick="moverRepLb(-1)">‹</button>
+    <img id="rep-lb-img" src="" alt="Foto" />
+    <button type="button" class="lb-btn lb-next" onclick="moverRepLb(1)">›</button>
+  </div>
+  <div class="lb-bot" id="rep-lb-cap"></div>
+
+  <div class="rep-ver-corner">Versión 0.8</div>
+</div>
+
+<script>
+  const SUPA_URL_R = "https://qptmgsjtsmpmhshttevq.supabase.co";
+  const SUPA_KEY_R = "sb_publishable_Y0F-LF1kso_ZVRr7whbXPw_mYgRAolP";
+  const ESTADOS_TXT = {
+    RECEPCION: "En Recepción",
+    EN_PROCESO: "En Progreso",
+    PAUSADO: "En Pausa",
+    ESPERA_REPUESTOS: "Espera Repuestos",
+    LISTO: "Terminado",
+    ENTREGADO: "Terminado (Entregado)"
+  };
+  const ESTADOS_BADGE_CLS = {
+    RECEPCION: "b-gray",
+    EN_PROCESO: "b-blue",
+    PAUSADO: "b-amber",
+    ESPERA_REPUESTOS: "b-purple",
+    LISTO: "b-blue",
+    ENTREGADO: "b-ok"
+  };
+  const CHECKLIST_BASE = [
+    "Caucho de repuesto", "Gato hidráulico / mecánico", "Llave de rueda / cruz",
+    "Batería en buen estado", "Luces delanteras y altas", "Luces traseras y stop",
+    "Direccionales y emergencia", "Retrovisores laterales", "Retrovisor interno",
+    "Radio / pantalla multimedia", "Aire acondicionado / calefacción", "Tapicería y asientos",
+    "Alfombras / piso interior", "Parabrisas y vidrios", "Plumillas limpiaparabrisas",
+    "Documentos del vehículo", "Llave de encendido / control", "Triángulo / extintor / herramientas"
+  ];
+  const TIPOS_CARROCERIA = {
+    abolladura: { label: "Abolladura", badge: "b-amber" },
+    rayadura: { label: "Rayadura", badge: "b-red" },
+    defecto: { label: "Defecto", badge: "b-purple" }
+  };
+  const GARANTIA_CLAUSULAS_DEFAULT_R =
+    "1. La garantía cubre únicamente la mano de obra y los servicios expresamente detallados en esta orden de trabajo durante el período de vigencia indicado (días o kilometraje, lo que ocurra primero).\n" +
+    "2. No cubre daños ocasionados por mal uso, sobrecarga, falta de mantenimiento, recalentamiento, intervención de terceros ni fallas en componentes distintos a los reparados.\n" +
+    "3. Los repuestos suministrados por el cliente no cuentan con garantía por parte del taller; los repuestos suministrados por el taller se rigen por la garantía del fabricante o proveedor.\n" +
+    "4. Para hacer válida la garantía es indispensable presentar esta orden de trabajo y traer el vehículo al taller para su diagnóstico técnico previo.";
+
+  var _repFotos = [];
+  var _repIdx = 0;
+  var _carPinesHtml = "";
+  var _carDetalleHtml = "";
+
+  function escR(s) {
+    return String(s ?? "").replace(/[&<>"']/g, function(c) {
+      return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c];
+    });
+  }
+
+  function fmtFechaR(iso) {
+    if (!iso) return "-";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString("es-VE", {
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: true
+    });
+  }
+
+  function parsearInspR(raw) {
+    if (!raw) return { checklist: [], marcas: [] };
+    if (typeof raw === "object") {
+      return {
+        checklist: Array.isArray(raw.checklist) ? raw.checklist : [],
+        marcas: Array.isArray(raw.marcas) ? raw.marcas : []
+      };
+    }
+    var txt = String(raw);
+    var sep = "||JSON_INSPECCION||";
+    var idx = txt.indexOf(sep);
+    if (idx !== -1) {
+      try {
+        var p = JSON.parse(txt.slice(idx + sep.length).trim());
+        return {
+          checklist: Array.isArray(p.checklist) ? p.checklist : [],
+          marcas: Array.isArray(p.marcas) ? p.marcas : []
+        };
+      } catch (e) {}
+    }
+    var s = txt.trim();
+    if (s.startsWith("{")) {
+      try {
+        var p2 = JSON.parse(s);
+        return {
+          checklist: Array.isArray(p2.checklist) ? p2.checklist : [],
+          marcas: Array.isArray(p2.marcas) ? p2.marcas : []
+        };
+      } catch (e) {}
+    }
+    var parts = s.split(",").map(function(x) { return x.trim(); }).filter(Boolean);
+    return {
+      checklist: parts.map(function(n) { return { nombre: n, nota: "" }; }),
+      marcas: []
+    };
+  }
+
+  function esVideoItemR(f) {
+    if (!f) return false;
+    var u = String(f.url_full || f.url_thumb || "").trim();
+    var d = String(f.descripcion || "").trim();
+    if (/\[VIDEO(?::[^\]]*)?\]/i.test(d)) return true;
+    return /\.(mp4|webm|mov|m4v|3gp|ogg)(\?|$)/i.test(u);
+  }
+
+  function siluetaCarroceriaSvgR() {
+    return `<svg viewBox="0 0 240 400" xmlns="http://www.w3.org/2000/svg" aria-label="Silueta superior de vehículo">
+      <rect x="34" y="18" width="172" height="364" rx="44" fill="#e2e8f0" stroke="#1e293b" stroke-width="4" />
+      <path d="M46 62 Q120 34 194 62 L188 122 L52 122 Z" fill="#f8fafc" stroke="#334155" stroke-width="2.5" />
+      <path d="M54 124 L186 124 L176 156 L64 156 Z" fill="#bae6fd" stroke="#334155" stroke-width="2.5" />
+      <rect x="64" y="156" width="112" height="114" rx="14" fill="#f1f5f9" stroke="#334155" stroke-width="2.5" />
+      <path d="M64 270 L176 270 L184 298 L56 298 Z" fill="#bae6fd" stroke="#334155" stroke-width="2.5" />
+      <path d="M56 298 L184 298 L190 356 Q120 374 50 356 Z" fill="#f8fafc" stroke="#334155" stroke-width="2.5" />
+      <rect x="20" y="132" width="14" height="28" rx="6" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.5" />
+      <rect x="206" y="132" width="14" height="28" rx="6" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.5" />
+      <rect x="24" y="72" width="10" height="44" rx="4" fill="#1e293b" />
+      <rect x="206" y="72" width="10" height="44" rx="4" fill="#1e293b" />
+      <rect x="24" y="286" width="10" height="44" rx="4" fill="#1e293b" />
+      <rect x="206" y="286" width="10" height="44" rx="4" fill="#1e293b" />
+      <text x="120" y="42" text-anchor="middle" fill="#475569" font-size="11" font-weight="800">FRENTE</text>
+      <text x="120" y="374" text-anchor="middle" fill="#475569" font-size="11" font-weight="800">TRASERA</text>
+    </svg>`;
+  }
+
+  function abrirCarroceriaExpandida() {
+    var cont = document.getElementById("car-expand-content");
+    var mod = document.getElementById("car-expand-modal");
+    if (!cont || !mod) return;
+    cont.innerHTML = `
+      <div class="car-modal-stage">
+        <div class="car-svg-box">
+          ${siluetaCarroceriaSvgR()}
+          ${_carPinesHtml}
+        </div>
+      </div>
+      <div class="car-modal-list">${_carDetalleHtml}</div>
+    `;
+    mod.classList.add("open");
+  }
+
+  function cerrarCarroceriaExpandida() {
+    var mod = document.getElementById("car-expand-modal");
+    var cont = document.getElementById("car-expand-content");
+    if (mod) mod.classList.remove("open");
+    if (cont) cont.innerHTML = "";
+  }
+
+  function abrirRepLb(idx) {
+    if (!_repFotos.length) return;
+    _repIdx = ((idx % _repFotos.length) + _repFotos.length) % _repFotos.length;
+    var f = _repFotos[_repIdx];
+    document.getElementById("rep-lb-img").src = f.url;
+    document.getElementById("rep-lb-cnt").textContent = (_repIdx + 1) + " / " + _repFotos.length;
+    document.getElementById("rep-lb-cap").textContent = (f.etapa || "RECEPCION") + (f.desc ? " • " + f.desc : "");
+    document.getElementById("rep-lb").classList.add("open");
+  }
+
+  function moverRepLb(d) { abrirRepLb(_repIdx + d); }
+
+  function cerrarRepLb() {
+    document.getElementById("rep-lb").classList.remove("open");
+    document.getElementById("rep-lb-img").src = "";
+  }
+
+  async function iniciarReporte() {
+    var params = new URLSearchParams(window.location.search || "");
+    var idClean = String(params.get("ot") || params.get("portal_ot") || params.get("id_ot") || params.get("orden") || "").trim().toUpperCase();
+    var tid = String(params.get("taller_id") || "TALLER_DEFAULT").trim();
+    var appEl = document.getElementById("reporte-app");
+
+    if (!idClean) {
+      appEl.innerHTML = `<div class="card"><h2>Orden no especificada</h2><p class="muted">Falta el parámetro <code>ot</code> en la URL.</p></div>`;
+      return;
+    }
+
+    var hdrs = { "apikey": SUPA_KEY_R, "Authorization": "Bearer " + SUPA_KEY_R };
+    var encTid = encodeURIComponent(tid);
+    var encId = encodeURIComponent(idClean);
+
+    var [ots, tareas, fotos, vehs, cfgs] = await Promise.all([
+      fetch(`${SUPA_URL_R}/rest/v1/ordenes_trabajo?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch(`${SUPA_URL_R}/rest/v1/tareas_repuestos?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch(`${SUPA_URL_R}/rest/v1/fotos_ot?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch(`${SUPA_URL_R}/rest/v1/vehiculos?taller_id=eq.${encTid}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch(`${SUPA_URL_R}/rest/v1/configuracion?taller_id=eq.${encTid}&select=clave,valor`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => [])
+    ]);
+
+    var mapC = {};
+    (Array.isArray(cfgs) ? cfgs : []).forEach(function(c) {
+      if (c && c.clave) mapC[String(c.clave).trim()] = c.valor;
+    });
+
+    var logoLoc = "";
+    try { logoLoc = localStorage.getItem("taller_logo_dataurl") || ""; } catch (e) {}
+
+    var nombreTaller = mapC.nombre_taller || "Taller Automotriz";
+    var rifTaller = mapC.rif_taller || "";
+    var telTaller = mapC.telefono_taller || "";
+    var datosTaller = mapC.datos_taller || "";
+    var logoTaller = mapC.logo_taller || logoLoc || "";
+    var tasa = Number(mapC.tasa_bs || 0) || 0;
+
+    var ot = (Array.isArray(ots) && ots[0]) || null;
+    var ts = Array.isArray(tareas) ? tareas : [];
+    var fsAll = Array.isArray(fotos) ? fotos : [];
+    var snap = null;
+
+    if (mapC["reporte_ot_" + idClean]) {
+      try { snap = JSON.parse(mapC["reporte_ot_" + idClean]); } catch (e) {}
+    }
+    if (!ot && snap) {
+      ot = snap;
+      if (!ts.length && Array.isArray(snap.tareas)) ts = snap.tareas;
+      if (!fsAll.length && Array.isArray(snap.fotos)) fsAll = snap.fotos;
+      if (snap.taller) {
+        nombreTaller = snap.taller.nombre || nombreTaller;
+        rifTaller = snap.taller.rif || rifTaller;
+        telTaller = snap.taller.telefono || telTaller;
+        datosTaller = snap.taller.datos || datosTaller;
+        logoTaller = snap.taller.logo || logoTaller;
+      }
+    }
+
+    if (!ot) {
+      appEl.innerHTML = `<div class="card"><h2>Orden ${escR(idClean)} no encontrada</h2><p class="muted">No se encontró información para esta orden.</p></div>`;
+      return;
+    }
+
+    var veh = (Array.isArray(vehs) ? vehs : []).find(function(v) {
+      return (ot.id_vehiculo && String(v.id_vehiculo) === String(ot.id_vehiculo))
+        || (ot.placa && String(v.placa || "").toUpperCase() === String(ot.placa || "").toUpperCase());
+    }) || (snap && snap.vehiculo) || {};
+
+    var vehDesc = [veh.marca, veh.modelo, veh.anio].filter(Boolean).join(" ").trim() || (ot.placa || "Vehículo");
+    var estadoKey = String(ot.estado || "RECEPCION").toUpperCase();
+    var estadoLabel = ESTADOS_TXT[estadoKey] || ot.estado || "En Recepción";
+    var estadoBadgeCls = ESTADOS_BADGE_CLS[estadoKey] || "b-gray";
+    var garSnap = (snap && snap.garantia && typeof snap.garantia === "object") ? snap.garantia : null;
+    var garRegMapa = {};
+    if (mapC.garantias_registro_v1) {
+      try { garRegMapa = JSON.parse(mapC.garantias_registro_v1) || {}; } catch (e) {}
+    }
+    var garRegOt = garRegMapa[idClean] || null;
+    var esGarantiaRep = !!(
+      (garSnap && garSnap.es_garantia)
+      || garRegOt
+      || String(ot.estado_pago || "").trim().toUpperCase() === "GARANTIA"
+    );
+    var garDiasPol = Number((garSnap && garSnap.dias_cobertura) ?? mapC.garantia_dias_cobertura ?? 30);
+    if (!Number.isFinite(garDiasPol) || garDiasPol < 0) garDiasPol = 30;
+    var garKmPol = Number((garSnap && garSnap.km_cobertura) ?? mapC.garantia_km_cobertura ?? 1000);
+    if (!Number.isFinite(garKmPol) || garKmPol < 0) garKmPol = 1000;
+    var garResumenPol = (garSnap && garSnap.resumen_cobertura)
+      || (Math.round(garDiasPol) + " días o " + Math.round(garKmPol).toLocaleString("es-VE") + " km (lo que ocurra primero)");
+    var garClausulasTxt = String(
+      (garSnap && garSnap.clausulas)
+      || mapC.garantia_clausulas_texto
+      || GARANTIA_CLAUSULAS_DEFAULT_R
+    ).trim();
+    var garIdOrig = String((garRegOt && garRegOt.id_ot_original) || (garSnap && garSnap.id_ot_original) || "").trim();
+    var garVigenciaTxt = String((garRegOt && garRegOt.vigencia_texto) || (garSnap && garSnap.vigencia_texto) || "").trim();
+
+    var total = esGarantiaRep ? 0 : Number(ot.presupuesto_total || 0);
+    var abonado = esGarantiaRep ? 0 : Number(ot.abonado || 0);
+    var resta = esGarantiaRep ? 0 : Math.max(0, total - abonado);
+
+    var fmtBsStr = function(usd) {
+      return tasa > 0
+        ? ` (Bs. ${(Number(usd || 0) * tasa).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+        : "";
+    };
+
+    var insp = parsearInspR(ot.checklist_recepcion);
+    var marcadosSet = new Map(insp.checklist.map(function(c) { return [String(c.nombre || "").toLowerCase(), c.nota || ""]; }));
+    var checklistRows = CHECKLIST_BASE.map(function(item) {
+      var key = item.toLowerCase();
+      var ok = marcadosSet.has(key);
+      var nota = ok ? marcadosSet.get(key) : "";
+      return `<div class="chk-item ${ok ? "ok" : "no"}">
+        <div class="chk-top"><span>${ok ? "&#10003;" : "&#9675;"} ${escR(item)}</span><span class="badge ${ok ? "b-ok" : "b-no"}">${ok ? "PRESENTE" : "NO MARCADO"}</span></div>
+        ${nota ? `<div class="chk-note">Nota: ${escR(nota)}</div>` : ""}
+      </div>`;
+    }).join("");
+
+    var marcasList = Array.isArray(insp.marcas) ? insp.marcas : [];
+    _carPinesHtml = marcasList.map(function(m, idx) {
+      var tipoKey = TIPOS_CARROCERIA[m.tipo] ? m.tipo : "defecto";
+      var xp = Number(m.x_pct ?? m.x ?? 50);
+      var yp = Number(m.y_pct ?? m.y ?? 50);
+      return `<span class="car-pin ${escR(tipoKey)}" style="left:${xp}%;top:${yp}%;">${escR(m.numero || (idx + 1))}</span>`;
+    }).join("");
+
+    _carDetalleHtml = marcasList.length
+      ? marcasList.map(function(m, idx) {
+          var tipoKey = TIPOS_CARROCERIA[m.tipo] ? m.tipo : "defecto";
+          var info = TIPOS_CARROCERIA[tipoKey];
+          return `<div class="marca-row">
+            <span class="badge ${info.badge}">#${escR(m.numero || (idx + 1))} • ${escR(info.label)}</span>
+            <div style="margin-top:4px;font-weight:600;color:#0f172a;">${escR(m.descripcion || "Sin descripción adicional")}</div>
+          </div>`;
+        }).join("")
+      : `<p class="muted">Sin abolladuras, rayaduras ni defectos registrados en carrocería.</p>`;
+
+    var firmaReg = fsAll.find(function(f) { return String(f.etapa || "").toUpperCase() === "FIRMA"; });
+    var firmaUrl = String(
+      ot.firma_url
+      || ot.firma_cliente_url
+      || (snap && (snap.firma_url || snap.firma_cliente_url))
+      || (firmaReg && (firmaReg.url_full || firmaReg.url_thumb))
+      || ""
+    ).trim();
+
+    var mediaSinFirma = fsAll.filter(function(f) {
+      return String(f.etapa || "").toUpperCase() !== "FIRMA";
+    });
+
+    var videosList = mediaSinFirma.filter(function(f) { return esVideoItemR(f); });
+
+    _repFotos = mediaSinFirma.filter(function(f) {
+      var u = f.url_full || f.url_thumb || "";
+      return u && !esVideoItemR(f);
+    }).map(function(f) {
+      return {
+        url: f.url_full || f.url_thumb || "",
+        etapa: f.etapa || "RECEPCION",
+        desc: String(f.descripcion || "").replace(/\[VIDEO(?::[^\]]*)?\]/gi, "").trim()
+      };
+    });
+
+    var fotosHtml = _repFotos.length
+      ? `<div class="photo-grid">${_repFotos.map(function(f, idx) {
+          return `<div class="photo-card" onclick="abrirRepLb(${idx})">
+            <img src="${escR(f.url)}" alt="Foto ${idx + 1}" loading="lazy" />
+            <div class="photo-cap">
+              <span class="badge b-blue">${escR(f.etapa)}</span>
+              ${f.desc ? `<div class="photo-desc">${escR(f.desc)}</div>` : ""}
+            </div>
+          </div>`;
+        }).join("")}</div>`
+      : `<p class="muted">No hay fotos registradas en esta orden.</p>`;
+
+    var videosHtml = videosList.length
+      ? `<div class="video-grid">${videosList.map(function(v, idx) {
+          var vUrl = v.url_full || v.url_thumb || "";
+          var vDesc = String(v.descripcion || "").replace(/\[VIDEO(?::[^\]]*)?\]/gi, "").trim();
+          return `<div class="video-card">
+            <video src="${escR(vUrl)}" controls playsinline preload="metadata"></video>
+            <div class="photo-cap">
+              <span class="badge b-purple">VIDEO #${idx + 1} • ${escR(v.etapa || "REGISTRO")}</span>
+              ${vDesc ? `<div class="photo-desc">${escR(vDesc)}</div>` : ""}
+            </div>
+          </div>`;
+        }).join("")}</div>`
+      : `<p class="muted">No hay videos registrados en esta orden.</p>`;
+
+    var tareasHtml = ts.length
+      ? `<table>
+          <thead><tr><th>Tipo</th><th>Descripción</th><th>Cant.</th><th>Subtotal</th></tr></thead>
+          <tbody>${ts.map(function(t) {
+            var cant = Number(t.cantidad || 1);
+            var sub = cant * Number(t.precio_venta || 0);
+            return `<tr>
+              <td><span class="badge ${t.tipo === "REPUESTO" ? "b-amber" : "b-ok"}">${t.tipo === "REPUESTO" ? "Repuesto" : "Servicio"}</span></td>
+              <td><strong>${escR(t.descripcion)}</strong></td>
+              <td>${cant}</td>
+              <td><strong>$${sub.toFixed(2)}</strong></td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table>`
+      : `<p class="muted">Sin servicios ni repuestos cargados aún.</p>`;
+
+    document.title = "Orden " + idClean + " - " + nombreTaller;
+
+    appEl.innerHTML = `
+      <div class="card">
+        <div class="hdr">
+          <div class="hdr-brand">
+            ${logoTaller ? `<img src="${escR(logoTaller)}" alt="Logo Taller" class="hdr-logo" />` : ""}
+            <div>
+              <h1>${escR(nombreTaller)}</h1>
+              <div class="sub">${rifTaller ? "RIF: " + escR(rifTaller) + " &bull; " : ""}${telTaller ? "Tel: " + escR(telTaller) + " &bull; " : ""}Reporte de Orden (Solo Lectura)</div>
+              ${datosTaller ? `<div class="sub">${escR(datosTaller)}</div>` : ""}
+            </div>
+          </div>
+          <span class="badge ${estadoBadgeCls}">${escR(estadoLabel)}</span>
+        </div>
+        ${esGarantiaRep ? `
+        <div class="box" style="margin-bottom:10px;background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;">
+          <div style="font-weight:900;font-size:.92rem;">&#128737; ORDEN DE GARANTÍA${garIdOrig ? " &bull; Ref. Orden Original: " + escR(garIdOrig) : ""}</div>
+          <div style="font-size:.82rem;font-weight:700;margin-top:3px;">Costo al cliente: $0.00 (Cubierto por Garantía)${garVigenciaTxt ? " &bull; " + escR(garVigenciaTxt) : ""}</div>
+        </div>` : ""}
+        <div class="banner">
+          <div class="veh-title">${escR(vehDesc)} ${veh.color ? "&bull; " + escR(veh.color) : ""}</div>
+          <div class="specs">
+            <span><strong>Orden:</strong> ${escR(idClean)}</span>
+            <span><strong>Placa:</strong> ${escR(ot.placa || "-")}</span>
+            <span><strong>Ingreso:</strong> ${escR(fmtFechaR(ot.fecha_ingreso))}</span>
+            <span><strong>Kilometraje:</strong> ${escR(ot.kilometraje ? Number(ot.kilometraje).toLocaleString("es-VE") + " km" : "-")}</span>
+            <span><strong>Combustible:</strong> ${escR(ot.nivel_combustible || "-")}</span>
+          </div>
+        </div>
+        <div style="font-size:.88rem;margin-bottom:8px;"><strong>Cliente:</strong> ${escR(ot.cliente_nombre || "-")}</div>
+        <div class="box">
+          <div><strong>Motivo de ingreso:</strong> ${escR(ot.motivo_ingreso || "-")}</div>
+          ${ot.diagnostico_mecanico ? `<div style="margin-top:6px;"><strong>Diagnóstico:</strong> ${escR(ot.diagnostico_mecanico)}</div>` : ""}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Servicios y Repuestos</h2>
+        ${tareasHtml}
+        <div class="tot-box" ${esGarantiaRep ? 'style="background:#fef3c7;border-color:#f59e0b;"' : ''}>
+          ${esGarantiaRep
+            ? `<div>Total a Pagar: <strong>$0.00</strong> <span class="badge b-amber" style="margin-left:6px;">CUBIERTO POR GARANTÍA</span></div>`
+            : `<div>Total: <strong>$${total.toFixed(2)}</strong><span class="sub">${fmtBsStr(total)}</span></div>
+               <div>Abonado: <strong>$${abonado.toFixed(2)}</strong><span class="sub">${fmtBsStr(abonado)}</span></div>
+               <div>Restante: <strong>$${resta.toFixed(2)}</strong><span class="sub">${fmtBsStr(resta)}</span></div>`}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Inventario y Estado de Recepción</h2>
+        <div class="chk-grid">${checklistRows}</div>
+      </div>
+
+      <div class="card">
+        <h2>Carrocería (Abolladuras, Rayaduras y Defectos)</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="badge b-amber">Abolladura</span>
+          <span class="badge b-red">Rayadura</span>
+          <span class="badge b-purple">Defecto</span>
+        </div>
+        <div class="car-wrap">
+          <div class="car-stage" onclick="abrirCarroceriaExpandida()" title="Toca para ampliar la carrocería">
+            <div class="car-svg-box">
+              ${siluetaCarroceriaSvgR()}
+              ${_carPinesHtml}
+            </div>
+            <div class="sub" style="text-align:center;margin-top:6px;">Toca para ampliar</div>
+          </div>
+          <div>${_carDetalleHtml}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Evidencia Fotográfica (${_repFotos.length})</h2>
+        ${fotosHtml}
+      </div>
+
+      <div class="card">
+        <h2>Evidencia de Video (${videosList.length})</h2>
+        ${videosHtml}
+      </div>
+
+      <div class="card">
+        <h2>Cláusulas y Términos de Garantía</h2>
+        <div style="margin-bottom:8px;"><span class="badge b-blue">Cobertura: ${escR(garResumenPol)}</span></div>
+        <div class="box" style="white-space:pre-line;font-size:.83rem;line-height:1.5;color:#1e293b;">${escR(garClausulasTxt)}</div>
+      </div>
+
+      <div class="card">
+        <h2>Firma Digital del Cliente</h2>
+        <div class="firma-box">
+          ${firmaUrl
+            ? `<img src="${escR(firmaUrl)}" alt="Firma digital del cliente" />
+               <div>
+                 <div style="font-weight:800;font-size:.92rem;color:#0f172a;">Firmado por: ${escR(ot.cliente_nombre || "Cliente")}</div>
+                 <div class="sub">Orden ${escR(idClean)} • ${escR(fmtFechaR(ot.fecha_ingreso))}</div>
+               </div>`
+            : `<p class="muted">No se registró firma digital del cliente en esta orden.</p>`}
+        </div>
+      </div>
+    `;
+  }
+
+  window.addEventListener("error", function(ev) {
+    var el = ev && ev.target;
+    if (!el || el.tagName !== "IMG") return;
+    if (el.dataset && el.dataset.errHandled === "1") return;
+    if (!String(el.getAttribute("src") || "").trim()) return;
+    if (el.dataset) el.dataset.errHandled = "1";
+    if (String(el.getAttribute("alt") || "").toLowerCase().indexOf("logo") !== -1) {
+      el.style.display = "none";
+      return;
+    }
+    el.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120"><rect width="160" height="120" rx="12" fill="#e2e8f0"/><path d="M48 84l22-26 18 20 14-15 16 21H48z" fill="#94a3b8"/><circle cx="62" cy="44" r="9" fill="#94a3b8"/><text x="80" y="106" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#475569">Imagen no disponible</text></svg>'
+    );
+    el.style.objectFit = "contain";
+    el.style.background = "#e2e8f0";
+  }, true);
+
+  iniciarReporte();
+</script>
+</body>
+</html>
