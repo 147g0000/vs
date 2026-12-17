@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
 <title>Reporte de Orden</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer crossorigin=""></script>
@@ -144,7 +145,7 @@
 </div>
 
 <div class="wrap" style="margin-top:6px;">
-  <div class="rep-ver-corner">Versión 0.9</div>
+  <div class="rep-ver-corner">Versión 0.10</div>
 </div>
 
 <script>
@@ -447,11 +448,25 @@
     if (typeof L === "undefined") return null;
     if (modo === "satelite") {
       return L.layerGroup([
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri Satélite" }),
-        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, opacity: 0.85 })
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 18, maxZoom: 19, attribution: "Esri Satélite" }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 18, maxZoom: 19, opacity: 0.72 }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 18, maxZoom: 19, opacity: 0.88 })
       ]);
     }
-    return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+    var calle = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 18, maxZoom: 19, attribution: "Tiles © Esri" });
+    var fb = false;
+    calle.on("tileerror", function() {
+      if (fb) return;
+      fb = true;
+      try {
+        if (typeof location !== "undefined" && location.protocol === "https:") {
+          calle.setUrl("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+        } else {
+          calle.setUrl("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}");
+        }
+      } catch (e) {}
+    });
+    return calle;
   }
 
   function dibujarRutaLeafletR(mapObj, group, pts, esFs) {
