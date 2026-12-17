@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Reporte de Orden</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer crossorigin=""></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   body{background:#eef2f6;color:#0f172a;padding:14px 12px 40px;line-height:1.45}
@@ -79,6 +81,24 @@
   .lb-bot{padding:10px 16px;background:rgba(0,0,0,.5);font-size:.85rem}
   .rep-ver-corner{margin-top:6px;text-align:right;font-size:.76rem;color:#64748b;font-weight:600}
   .card,.box,.banner,.veh-title,.marca-row,.photo-desc,td{overflow-wrap:anywhere;word-break:break-word}
+
+  /* Mapa interactivo de Prueba de Ruta (v0.9) */
+  .pr-item{border:1.5px solid #cbd5e1;border-radius:14px;padding:12px;background:#f8fafc;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+  .pr-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .pr-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .pr-btn{border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;padding:5px 10px;border-radius:8px;font-size:.76rem;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+  .pr-btn:hover{border-color:#2563eb;color:#1d4ed8}
+  .pr-btn-primary{background:#2563eb;color:#ffffff;border-color:#2563eb}
+  .pr-btn-primary:hover{background:#1d4ed8;color:#ffffff}
+  .pr-stats{display:flex;flex-wrap:wrap;gap:6px;font-size:.75rem;font-weight:800}
+  .pr-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#ffffff;border:1px solid #cbd5e1;color:#0f172a}
+  .pr-lmap-box{width:100%;height:250px;border-radius:12px;overflow:hidden;border:1.5px solid #cbd5e1;background:#e2e8f0;position:relative;z-index:1}
+  .pr-lmap-box .leaflet-control-attribution{font-size:9px!important;padding:1px 4px!important}
+  .pr-coords{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.74rem;font-weight:700;color:#475569}
+  .pr-fs-modal{position:fixed;inset:0;background:#0f172a;display:none;flex-direction:column;z-index:115;color:#ffffff}
+  .pr-fs-modal.open{display:flex}
+  .pr-fs-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(90deg,#1e293b 0%,#312e81 100%);border-bottom:1px solid rgba(255,255,255,.16);flex-wrap:wrap}
+  .pr-fs-bot{padding:10px 14px;background:#0f172a;border-top:1px solid rgba(255,255,255,.16);font-size:.78rem;font-weight:700;color:#e2e8f0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -105,8 +125,26 @@
     <button type="button" class="lb-btn lb-next" onclick="moverRepLb(1)">›</button>
   </div>
   <div class="lb-bot" id="rep-lb-cap"></div>
+</div>
 
-  <div class="rep-ver-corner">Versión 0.8</div>
+<div class="pr-fs-modal" id="rep-map-fs-modal" role="dialog" aria-modal="true" aria-label="Mapa ampliado de prueba de ruta">
+  <div class="pr-fs-top">
+    <div style="min-width:0;flex:1;">
+      <div id="rep-fs-title" style="font-weight:900;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Mapa de Prueba de Ruta</div>
+      <div id="rep-fs-sub" style="font-size:.74rem;color:#cbd5e1;font-weight:700;"></div>
+    </div>
+    <div class="pr-actions" style="flex-shrink:0;">
+      <button type="button" id="rep-fs-btn-capa" class="pr-btn" onclick="alternarCapaMapaRutaRepFS()">🛰 Satélite</button>
+      <a id="rep-fs-btn-gmaps" href="#" target="_blank" rel="noopener noreferrer" class="pr-btn pr-btn-primary">Google Maps ↗</a>
+      <button type="button" class="lb-close" onclick="cerrarMapaRutaRepFS()">✕</button>
+    </div>
+  </div>
+  <div id="rep-fs-canvas" style="flex:1;width:100%;min-height:260px;background:#e2e8f0;position:relative;"></div>
+  <div id="rep-fs-foot" class="pr-fs-bot"></div>
+</div>
+
+<div class="wrap" style="margin-top:6px;">
+  <div class="rep-ver-corner">Versión 0.9</div>
 </div>
 
 <script>
@@ -272,6 +310,284 @@
     document.getElementById("rep-lb-img").src = "";
   }
 
+  var _repPrMapRegistry = {};
+  var _repPrLeafletInst = {};
+  var _repFsMap = null;
+  var _repFsBaseLayer = null;
+  var _repFsRouteLayer = null;
+  var _repFsModoCapa = "calle";
+
+  function fmtSoloHoraR(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(11, 16);
+    return d.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit", hour12: true });
+  }
+
+  function normalizarPuntosRutaR(puntos) {
+    if (!Array.isArray(puntos)) return [];
+    var out = [];
+    for (var i = 0; i < puntos.length; i++) {
+      var p = puntos[i];
+      if (!p || typeof p !== "object") continue;
+      var lat = Number(p.lat), lng = Number(p.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      if (Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+      out.push({
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        ts: p.ts || "",
+        acc: Number.isFinite(Number(p.acc)) && Number(p.acc) > 0 ? Math.round(Number(p.acc)) : null,
+        spd: Number.isFinite(Number(p.spd)) && Number(p.spd) >= 0 ? Number(Number(p.spd).toFixed(1)) : null
+      });
+    }
+    return out;
+  }
+
+  function distMetrosR(p1, p2) {
+    var toRad = function(g) { return (Number(g) * Math.PI) / 180; };
+    var R = 6371000;
+    var dLat = toRad(p2.lat - p1.lat);
+    var dLon = toRad(p2.lng - p1.lng);
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+      + Math.cos(toRad(p1.lat)) * Math.cos(toRad(p2.lat))
+      * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  }
+
+  function distKmPuntosR(pts) {
+    if (!Array.isArray(pts) || pts.length < 2) return 0;
+    var tot = 0;
+    for (var i = 1; i < pts.length; i++) tot += distMetrosR(pts[i - 1], pts[i]);
+    return Number((tot / 1000).toFixed(2));
+  }
+
+  function calcStatsRutaR(pr, pts) {
+    var distKm = distKmPuntosR(pts);
+    var tIni = 0, tFin = 0;
+    if (pr && pr.hora_salida) tIni = Date.parse(String(pr.hora_salida).replace(" ", "T")) || 0;
+    if (!tIni && pts[0] && pts[0].ts) tIni = Date.parse(pts[0].ts) || 0;
+    if (pr && pr.hora_retorno) tFin = Date.parse(String(pr.hora_retorno).replace(" ", "T")) || 0;
+    if (!tFin && pts.length > 1 && pts[pts.length - 1].ts) tFin = Date.parse(pts[pts.length - 1].ts) || 0;
+    var durSeg = (tIni > 0 && tFin > tIni) ? Math.round((tFin - tIni) / 1000) : 0;
+    var durMin = Math.floor(durSeg / 60);
+    var durTxt = durSeg >= 60 ? (durMin >= 60 ? (Math.floor(durMin / 60) + "h " + (durMin % 60) + "m") : (durMin + " min")) : (durSeg > 0 ? durSeg + " s" : "-");
+    var velProm = (durSeg >= 15 && distKm > 0.02) ? Number(Math.min(180, distKm / (durSeg / 3600)).toFixed(1)) : 0;
+    var velMax = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      if (p.spd !== null && p.spd <= 200) {
+        if (p.spd > velMax) velMax = p.spd;
+      } else if (i > 0 && p.ts && pts[i - 1].ts) {
+        var dtS = (Date.parse(p.ts) - Date.parse(pts[i - 1].ts)) / 1000;
+        if (dtS >= 2 && dtS <= 120) {
+          var sKmh = (distMetrosR(pts[i - 1], p) / 1000) / (dtS / 3600);
+          if (sKmh <= 180 && sKmh > velMax) velMax = Number(sKmh.toFixed(1));
+        }
+      }
+    }
+    return { totalPuntos: pts.length, distKm: distKm, durTxt: durTxt, velProm: velProm, velMax: Number(velMax.toFixed(1)) };
+  }
+
+  function urlGoogleMapsRutaR(pts) {
+    if (!pts || !pts.length) return "";
+    if (pts.length === 1) return "https://www.google.com/maps/search/?api=1&query=" + pts[0].lat + "," + pts[0].lng;
+    var p0 = pts[0], pN = pts[pts.length - 1];
+    var wps = [];
+    if (pts.length > 2) {
+      var cum = [0];
+      for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + distMetrosR(pts[i - 1], pts[i]));
+      var totalD = cum[cum.length - 1];
+      var cant = Math.min(8, pts.length - 2);
+      var used = new Set([0, pts.length - 1]);
+      for (var k = 1; k <= cant; k++) {
+        var best = -1;
+        if (totalD > 30) {
+          var obj = (totalD * k) / (cant + 1);
+          var minD = Infinity;
+          for (var j = 1; j < pts.length - 1; j++) {
+            if (used.has(j)) continue;
+            var df = Math.abs(cum[j] - obj);
+            if (df < minD) { minD = df; best = j; }
+          }
+        } else {
+          best = Math.round(((pts.length - 1) * k) / (cant + 1));
+        }
+        if (best > 0 && best < pts.length - 1 && !used.has(best)) {
+          used.add(best);
+          wps.push(pts[best].lat + "," + pts[best].lng);
+        }
+      }
+    }
+    var u = "https://www.google.com/maps/dir/?api=1&origin=" + p0.lat + "," + p0.lng + "&destination=" + pN.lat + "," + pN.lng + "&travelmode=driving";
+    if (wps.length) u += "&waypoints=" + encodeURIComponent(wps.join("|"));
+    return u;
+  }
+
+  function svgFallbackRutaR(pts) {
+    if (!pts || pts.length < 2) return "";
+    var lats = pts.map(function(p) { return p.lat; });
+    var lngs = pts.map(function(p) { return p.lng; });
+    var minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
+    var minLng = Math.min.apply(null, lngs), maxLng = Math.max.apply(null, lngs);
+    var spanLat = Math.max(0.0006, maxLat - minLat);
+    var spanLng = Math.max(0.0006, maxLng - minLng);
+    var cs = pts.map(function(p) {
+      return {
+        x: Number((24 + ((p.lng - minLng) / spanLng) * 272).toFixed(1)),
+        y: Number((166 - ((p.lat - minLat) / spanLat) * 142).toFixed(1))
+      };
+    });
+    var poly = cs.map(function(c) { return c.x + "," + c.y; }).join(" ");
+    var ini = cs[0], fin = cs[cs.length - 1];
+    return `<svg viewBox="0 0 320 190" style="width:100%;height:100%;background:#e2e8f0;display:block;"><rect width="320" height="190" fill="#e2e8f0"/><polyline fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/><polyline fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/><circle cx="${ini.x}" cy="${ini.y}" r="6" fill="#16a34a" stroke="#fff" stroke-width="2"/><circle cx="${fin.x}" cy="${fin.y}" r="6" fill="#dc2626" stroke="#fff" stroke-width="2"/></svg>`;
+  }
+
+  function crearCapaTilesRepR(modo) {
+    if (typeof L === "undefined") return null;
+    if (modo === "satelite") {
+      return L.layerGroup([
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri Satélite" }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, opacity: 0.85 })
+      ]);
+    }
+    return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+  }
+
+  function dibujarRutaLeafletR(mapObj, group, pts, esFs) {
+    if (!mapObj || !group || typeof L === "undefined") return;
+    group.clearLayers();
+    if (!pts || !pts.length) return;
+    var ll = pts.map(function(p) { return [p.lat, p.lng]; });
+    if (ll.length >= 2) {
+      L.polyline(ll, { color: "#ffffff", weight: esFs ? 8 : 7, opacity: 0.9, lineCap: "round", lineJoin: "round" }).addTo(group);
+      L.polyline(ll, { color: "#2563eb", weight: esFs ? 5 : 4.5, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(group);
+    }
+    if (pts.length > 2) {
+      var paso = esFs ? 1 : Math.max(1, Math.ceil((pts.length - 2) / 55));
+      for (var i = 1; i < pts.length - 1; i += paso) {
+        var p = pts[i];
+        var lines = ["<strong>Punto #" + (i + 1) + " de " + pts.length + "</strong>"];
+        if (p.ts) lines.push("Hora: " + fmtSoloHoraR(p.ts));
+        if (p.spd !== null) lines.push("Velocidad: " + p.spd + " km/h");
+        if (p.acc !== null) lines.push("Precisión: ±" + p.acc + " m");
+        lines.push('<span style="font-size:.74rem;color:#64748b;">' + p.lat.toFixed(5) + ", " + p.lng.toFixed(5) + "</span>");
+        L.circleMarker([p.lat, p.lng], { radius: esFs ? 4.5 : 3, color: "#1d4ed8", weight: 1.5, fillColor: "#fff", fillOpacity: 0.95 }).bindPopup(lines.join("<br/>")).addTo(group);
+      }
+    }
+    var p0 = pts[0];
+    L.circleMarker([p0.lat, p0.lng], { radius: esFs ? 9 : 7.5, color: "#fff", weight: 2.8, fillColor: "#16a34a", fillOpacity: 1 })
+      .bindPopup(["<strong>🟢 Salida</strong>", p0.ts ? "Hora: " + fmtFechaR(p0.ts) : "", p0.lat.toFixed(5) + ", " + p0.lng.toFixed(5)].filter(Boolean).join("<br/>"))
+      .addTo(group);
+    if (pts.length >= 2) {
+      var pN = pts[pts.length - 1];
+      L.circleMarker([pN.lat, pN.lng], { radius: esFs ? 9 : 7.5, color: "#fff", weight: 2.8, fillColor: "#dc2626", fillOpacity: 1 })
+        .bindPopup(["<strong>🔴 Retorno / Último punto</strong>", pN.ts ? "Hora: " + fmtFechaR(pN.ts) : "", pN.spd !== null ? "Velocidad: " + pN.spd + " km/h" : "", pN.lat.toFixed(5) + ", " + pN.lng.toFixed(5)].filter(Boolean).join("<br/>"))
+        .addTo(group);
+    }
+    if (ll.length === 1) mapObj.setView(ll[0], 17);
+    else mapObj.fitBounds(L.latLngBounds(ll), { padding: esFs ? [34, 34] : [22, 22], maxZoom: 18 });
+  }
+
+  function hidratarMapasReporteR(intento) {
+    var n = Number(intento || 0);
+    var boxes = document.querySelectorAll(".pr-lmap-box[data-pr-key]");
+    if (!boxes.length) return;
+    if (typeof L === "undefined") {
+      if (n < 15) setTimeout(function() { hidratarMapasReporteR(n + 1); }, 300);
+      return;
+    }
+    boxes.forEach(function(el) {
+      var key = el.getAttribute("data-pr-key");
+      var reg = _repPrMapRegistry[key];
+      if (!reg || !reg.puntos || !reg.puntos.length) return;
+      el.innerHTML = "";
+      var m = L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+      var base = crearCapaTilesRepR("calle");
+      if (base) base.addTo(m);
+      var grp = L.layerGroup().addTo(m);
+      dibujarRutaLeafletR(m, grp, reg.puntos, false);
+      _repPrLeafletInst[key] = { map: m, baseLayer: base, routeLayer: grp, modoCapa: "calle" };
+      setTimeout(function() { try { m.invalidateSize(); } catch (e) {} }, 120);
+    });
+  }
+
+  function alternarCapaMapaInlineRep(key) {
+    var inst = _repPrLeafletInst[key];
+    if (!inst || !inst.map || typeof L === "undefined") return;
+    var nuevo = inst.modoCapa === "satelite" ? "calle" : "satelite";
+    if (inst.baseLayer) { try { inst.map.removeLayer(inst.baseLayer); } catch (e) {} }
+    inst.baseLayer = crearCapaTilesRepR(nuevo);
+    if (inst.baseLayer) inst.baseLayer.addTo(inst.map);
+    inst.modoCapa = nuevo;
+    var btn = document.getElementById("rep-btn-capa-" + key);
+    if (btn) btn.textContent = nuevo === "satelite" ? "🗺 Calle" : "🛰 Satélite";
+  }
+
+  function abrirMapaRutaRepFS(key) {
+    var reg = _repPrMapRegistry[key];
+    if (!reg || !reg.puntos || !reg.puntos.length) return;
+    var modal = document.getElementById("rep-map-fs-modal");
+    var canvas = document.getElementById("rep-fs-canvas");
+    if (!modal || !canvas) return;
+    var pr = reg.pr || {};
+    var st = reg.stats;
+    var p0 = reg.puntos[0], pN = reg.puntos[reg.puntos.length - 1];
+    _repFsModoCapa = "calle";
+    var btnCap = document.getElementById("rep-fs-btn-capa");
+    if (btnCap) btnCap.textContent = "🛰 Satélite";
+    document.getElementById("rep-fs-title").textContent = "🛣 " + (pr.id_prueba || "Prueba de Ruta") + (pr.placa ? " • " + pr.placa : "");
+    document.getElementById("rep-fs-sub").textContent = [
+      st.totalPuntos + " puntos",
+      st.distKm.toFixed(2) + " km",
+      st.durTxt !== "-" ? "Duración: " + st.durTxt : "",
+      st.velProm > 0 ? "Prom: " + st.velProm + " km/h" : "",
+      st.velMax > 0 ? "Máx: " + st.velMax + " km/h" : ""
+    ].filter(Boolean).join(" • ");
+    var gm = document.getElementById("rep-fs-btn-gmaps");
+    if (gm) { gm.href = reg.gmapsUrl || "#"; gm.style.display = reg.gmapsUrl ? "inline-flex" : "none"; }
+    document.getElementById("rep-fs-foot").innerHTML =
+      "<span>🟢 Salida: " + p0.lat.toFixed(5) + ", " + p0.lng.toFixed(5) + (p0.ts ? " (" + fmtSoloHoraR(p0.ts) + ")" : "") + "</span>" +
+      "<span>🔴 Retorno/Último: " + pN.lat.toFixed(5) + ", " + pN.lng.toFixed(5) + (pN.ts ? " (" + fmtSoloHoraR(pN.ts) + ")" : "") + "</span>";
+    modal.classList.add("open");
+    if (_repFsMap) { try { _repFsMap.remove(); } catch (e) {} _repFsMap = null; }
+    if (typeof L === "undefined") {
+      canvas.innerHTML = svgFallbackRutaR(reg.puntos);
+      return;
+    }
+    canvas.innerHTML = "";
+    _repFsMap = L.map(canvas, { zoomControl: true, scrollWheelZoom: true, attributionControl: true });
+    _repFsBaseLayer = crearCapaTilesRepR("calle");
+    if (_repFsBaseLayer) _repFsBaseLayer.addTo(_repFsMap);
+    _repFsRouteLayer = L.layerGroup().addTo(_repFsMap);
+    dibujarRutaLeafletR(_repFsMap, _repFsRouteLayer, reg.puntos, true);
+    setTimeout(function() {
+      try {
+        _repFsMap.invalidateSize();
+        if (reg.puntos.length >= 2) {
+          _repFsMap.fitBounds(L.latLngBounds(reg.puntos.map(function(p) { return [p.lat, p.lng]; })), { padding: [34, 34], maxZoom: 18 });
+        }
+      } catch (e) {}
+    }, 140);
+  }
+
+  function alternarCapaMapaRutaRepFS() {
+    if (!_repFsMap || typeof L === "undefined") return;
+    var nuevo = _repFsModoCapa === "satelite" ? "calle" : "satelite";
+    if (_repFsBaseLayer) { try { _repFsMap.removeLayer(_repFsBaseLayer); } catch (e) {} }
+    _repFsBaseLayer = crearCapaTilesRepR(nuevo);
+    if (_repFsBaseLayer) _repFsBaseLayer.addTo(_repFsMap);
+    _repFsModoCapa = nuevo;
+    var btn = document.getElementById("rep-fs-btn-capa");
+    if (btn) btn.textContent = nuevo === "satelite" ? "🗺 Calle" : "🛰 Satélite";
+  }
+
+  function cerrarMapaRutaRepFS() {
+    var modal = document.getElementById("rep-map-fs-modal");
+    if (modal) modal.classList.remove("open");
+    if (_repFsMap) { try { _repFsMap.remove(); } catch (e) {} _repFsMap = null; _repFsBaseLayer = null; _repFsRouteLayer = null; }
+  }
+
   async function iniciarReporte() {
     var params = new URLSearchParams(window.location.search || "");
     var idClean = String(params.get("ot") || params.get("portal_ot") || params.get("id_ot") || params.get("orden") || "").trim().toUpperCase();
@@ -287,12 +603,13 @@
     var encTid = encodeURIComponent(tid);
     var encId = encodeURIComponent(idClean);
 
-    var [ots, tareas, fotos, vehs, cfgs] = await Promise.all([
+    var [ots, tareas, fotos, vehs, cfgs, pruebasRows] = await Promise.all([
       fetch(`${SUPA_URL_R}/rest/v1/ordenes_trabajo?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`${SUPA_URL_R}/rest/v1/tareas_repuestos?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`${SUPA_URL_R}/rest/v1/fotos_ot?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`${SUPA_URL_R}/rest/v1/vehiculos?taller_id=eq.${encTid}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
-      fetch(`${SUPA_URL_R}/rest/v1/configuracion?taller_id=eq.${encTid}&select=clave,valor`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => [])
+      fetch(`${SUPA_URL_R}/rest/v1/configuracion?taller_id=eq.${encTid}&select=clave,valor`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch(`${SUPA_URL_R}/rest/v1/pruebas_ruta?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => [])
     ]);
 
     var mapC = {};
@@ -479,6 +796,79 @@
         </table>`
       : `<p class="muted">Sin servicios ni repuestos cargados aún.</p>`;
 
+    var prMapa = new Map();
+    var agregarPrCand = function(arr) {
+      (Array.isArray(arr) ? arr : []).forEach(function(p) {
+        if (!p || !p.id_prueba) return;
+        if (String(p.id_ot || "").trim().toUpperCase() !== idClean) return;
+        var k = String(p.id_prueba).trim();
+        var prev = prMapa.get(k);
+        var ptsNew = normalizarPuntosRutaR(p.puntos);
+        var ptsPrev = prev ? normalizarPuntosRutaR(prev.puntos) : [];
+        if (!prev || ptsNew.length >= ptsPrev.length) {
+          prMapa.set(k, Object.assign({}, prev || {}, p, { puntos: ptsNew }));
+        }
+      });
+    };
+    if (snap && Array.isArray(snap.pruebas_ruta)) agregarPrCand(snap.pruebas_ruta);
+    if (mapC.pruebas_de_ruta_v1) {
+      try { agregarPrCand(JSON.parse(mapC.pruebas_de_ruta_v1)); } catch (e) {}
+    }
+    agregarPrCand(pruebasRows);
+    var pruebasOrden = Array.from(prMapa.values()).sort(function(a, b) {
+      return String(b.id_prueba || "").localeCompare(String(a.id_prueba || ""));
+    });
+
+    _repPrMapRegistry = {};
+    var pruebasRutaCardHtml = pruebasOrden.length
+      ? `<div class="card">
+          <h2>🛣 Prueba de Ruta y Recorrido GPS (${pruebasOrden.length})</h2>
+          ${pruebasOrden.map(function(pr) {
+            var est = String(pr.estado || "SOLICITADA").toUpperCase();
+            var bCls = est === "COMPLETADA" ? "b-ok" : (est === "EN_RUTA" ? "b-blue" : "b-amber");
+            var pts = normalizarPuntosRutaR(pr.puntos || []);
+            var stats = calcStatsRutaR(pr, pts);
+            var gmapsUrl = urlGoogleMapsRutaR(pts);
+            var key = String(pr.id_prueba || "PR").replace(/[^a-zA-Z0-9_-]/g, "_");
+            if (pts.length) {
+              _repPrMapRegistry[key] = { pr: pr, puntos: pts, stats: stats, gmapsUrl: gmapsUrl };
+            }
+            var mapaBlock = pts.length
+              ? `<div class="pr-actions" style="justify-content:flex-end;">
+                   <button type="button" class="pr-btn pr-btn-primary" onclick="abrirMapaRutaRepFS('${key}')">🔍 Ampliar Mapa</button>
+                   <button type="button" id="rep-btn-capa-${key}" class="pr-btn" onclick="alternarCapaMapaInlineRep('${key}')">🛰 Satélite</button>
+                   ${gmapsUrl ? `<a href="${escR(gmapsUrl)}" target="_blank" rel="noopener noreferrer" class="pr-btn">Google Maps ↗</a>` : ""}
+                 </div>
+                 <div class="pr-stats">
+                   <span class="pr-chip">📍 ${stats.totalPuntos} punto${stats.totalPuntos === 1 ? "" : "s"}</span>
+                   <span class="pr-chip">📏 ${stats.distKm.toFixed(2)} km</span>
+                   ${stats.durTxt !== "-" ? `<span class="pr-chip">⏱ ${escR(stats.durTxt)}</span>` : ""}
+                   ${stats.velProm > 0 ? `<span class="pr-chip">⚡ Prom ${stats.velProm} km/h</span>` : ""}
+                   ${stats.velMax > 0 ? `<span class="pr-chip">🏁 Máx ${stats.velMax} km/h</span>` : ""}
+                 </div>
+                 <div class="pr-lmap-box" data-pr-key="${key}">${pts.length >= 2 ? svgFallbackRutaR(pts) : `<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;color:#334155;">📍 ${pts[0].lat.toFixed(5)}, ${pts[0].lng.toFixed(5)}</div>`}</div>
+                 <div class="pr-coords">
+                   <span>🟢 Salida: ${pts[0].lat.toFixed(5)}, ${pts[0].lng.toFixed(5)}${pts[0].ts ? " (" + escR(fmtSoloHoraR(pts[0].ts)) + ")" : ""}</span>
+                   <span>🔴 Retorno/Último: ${pts[pts.length - 1].lat.toFixed(5)}, ${pts[pts.length - 1].lng.toFixed(5)}${pts[pts.length - 1].ts ? " (" + escR(fmtSoloHoraR(pts[pts.length - 1].ts)) + ")" : ""}</span>
+                 </div>`
+              : `<p class="muted">Sin coordenadas GPS registradas en esta prueba de ruta.</p>`;
+            return `<div class="pr-item">
+              <div class="pr-head">
+                <div><strong>${escR(pr.id_prueba)}</strong> <span class="sub">Conductor: ${escR(pr.conductor_nombre || "-")}${pr.autorizado_por ? " • Autorizó: " + escR(pr.autorizado_por) : ""}</span></div>
+                <span class="badge ${bCls}">${escR(est)}</span>
+              </div>
+              <div style="font-size:.83rem;color:#334155;">
+                Salida: <strong>${pr.hora_salida ? escR(fmtFechaR(pr.hora_salida)) : "Pendiente"}</strong> &bull;
+                Retorno: <strong>${pr.hora_retorno ? escR(fmtFechaR(pr.hora_retorno)) : "Pendiente"}</strong> &bull;
+                Distancia: <strong>${Number(stats.distKm || pr.distancia_km || 0).toFixed(2)} km</strong>
+              </div>
+              ${pr.motivo ? `<div class="sub" style="color:#334155;">Observación: ${escR(pr.motivo)}</div>` : ""}
+              ${mapaBlock}
+            </div>`;
+          }).join("")}
+        </div>`
+      : "";
+
     document.title = "Orden " + idClean + " - " + nombreTaller;
 
     appEl.innerHTML = `
@@ -552,6 +942,8 @@
         </div>
       </div>
 
+      ${pruebasRutaCardHtml}
+
       <div class="card">
         <h2>Evidencia Fotográfica (${_repFotos.length})</h2>
         ${fotosHtml}
@@ -581,11 +973,16 @@
         </div>
       </div>
     `;
+
+    if (pruebasOrden.length) {
+      setTimeout(function() { hidratarMapasReporteR(0); }, 50);
+    }
   }
 
   window.addEventListener("error", function(ev) {
     var el = ev && ev.target;
     if (!el || el.tagName !== "IMG") return;
+    if ((el.classList && el.classList.contains("leaflet-tile")) || (el.closest && el.closest(".leaflet-container"))) return;
     if (el.dataset && el.dataset.errHandled === "1") return;
     if (!String(el.getAttribute("src") || "").trim()) return;
     if (el.dataset) el.dataset.errHandled = "1";
