@@ -32,6 +32,7 @@
     .hist-item { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; background: #f8fafc; margin-bottom: 10px; }
     .hist-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
     .hist-title { font-weight: 800; font-size: 0.96rem; color: #0f172a; }
+    .hist-done-check { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 999px; background: #16a34a; color: #ffffff; margin-left: 6px; vertical-align: -3px; flex-shrink: 0; }
     .hist-meta { font-size: 0.82rem; color: #475569; font-weight: 600; margin-bottom: 6px; }
     .hist-detail { font-size: 0.86rem; color: #1e293b; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; padding: 8px 10px; }
 
@@ -267,7 +268,7 @@
             return `
               <div class="hist-item">
                 <div class="hist-top">
-                  <span class="hist-title">${esc(h.servicio)}</span>
+                  <span class="hist-title">${esc(h.servicio)}<span class="hist-done-check" title="Realizado" aria-label="Realizado"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></span>
                   <span class="badge b-blue">${esc(h.origen || "REGISTRO")}</span>
                 </div>
                 <div class="hist-meta">
