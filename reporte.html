@@ -1,3 +1,637 @@
+
+Gemini
+Nuevo chat
+Biblioteca
+Imágenes
+Programado
+Personalizar
+
+Más
+Nuevo cuaderno
+App taller
+Cuaderno de Luis
+Untitled notebook
+appTaller
+HTML a APK
+Planificación para Desarrollar una App
+Saludo navideño taller
+Inicio de la pandemia
+Riesgo de embarazo
+Planificación de App Automotriz
+Ubicación TCM Expedition
+Ford Expedition vs EL
+Dudas sobre Expedition
+Fuente Black Ops One
+Crear banner TikTok
+Panda Astronauta 3D
+Datos Pago Móvil
+Código P0979-FF Ford
+Aceite Caja Expedition
+Transmisión Ford Expedition 2007
+Búsqueda de Personal
+Eliminar puerto LPT
+Tarifas por Hora
+Compartir APK fácilmente
+Saludo o Clarificación
+Rediseño de mascota
+Abrir proyecto Capacitor
+Restaurar vista de Android Studio
+Creación de Aplicación
+Resultados Financieros Temporales
+Skills para Apps
+Conversación con Gemini
+Sí, efectivamente está excelente la idea de la ventanita, porque efectivamente no a todo el mundo se le va a querer enviar el mensaje. Está bien, muy bien, buena idea. Otra cosa que vi es que cuando envía el WhatsApp de la cita, le envía la hora de la cita en horario militar y aquí estamos acostumbrados a horario AM y PM. Entonces todo el sistema está configurado justamente porque agregué una configuración en la que se pudiese elegir el formato y uso horario. Entonces está configurado en AM PM y de la misma manera el WhatsApp debería ser así, en AM y PM. Y la palabra persona citada me parece un poco como término legal y no es tan agradable. ¿Qué otro término crees que se pueda usar para no usar esa persona citada?
+
+Quedaron aplicados todos los cambios de Citas en index542.html (Versión 1.562):
+
+index542.html (Versión 1.562): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Sobre el término en lugar de «Citado» / «Persona citada»
+Tienes toda la razón: «citado» suena a citación legal. Para un taller automotriz, las mejores opciones son:
+
+Cliente (la que ya dejé aplicada en las tarjetas, el formulario y los mensajes de WhatsApp, porque es directa, cálida y coherente con el resto de la app).
+
+Agendado para (muy natural para el encabezado de la cita).
+
+Contacto o Titular (si quieres diferenciarlo de alguien que aún no ha dejado vehículo).
+
+Si prefieres que cambie Cliente por cualquiera de las otras opciones, dímelo y lo ajusto en un segundo.
+
+Cambios aplicados en el módulo de Citas (v1.562)
+Horario AM/PM y formato configurado: tanto las tarjetas de la agenda como todos los mensajes de WhatsApp (recordatorio, solicitud de confirmación y aviso de reprogramación) ahora respetan automáticamente el formato de fecha y hora configurado en el sistema (12H AM/PM o 24H), eliminando el horario militar cuando está en AM/PM.
+
+Ventana al pulsar «Confirmar»: ya no cambia el estado en seco; abre una ventana con dos opciones claras:
+
+📲 Enviar WhatsApp para pedir confirmación: abre WhatsApp preguntándole al cliente si confirma su asistencia para ese día y hora (o si desea reprogramar) y marca en la tarjeta el aviso Confirmación enviada.
+
+✓ Marcar como Confirmada (sin enviar WhatsApp): pasa la cita directamente a estado CONFIRMADA.
+
+Reprogramar citas (🗓 Reprogramar): disponible en citas activas, confirmadas o canceladas. Permite cambiar la nueva fecha, hora y motivo/nota, deja visible el indicador ↻ Reprogramada e incluye una casilla opcional para enviar el aviso por WhatsApp con el nuevo horario en AM/PM.
+
+Formulario de cita alineado a Clientes + placa rápida:
+
+Pide Nombre Completo *, Teléfono (WhatsApp) *, Cédula / RIF, Dirección y Notas del Cliente (manteniendo el buscador para elegir clientes ya registrados y autocompletar todo).
+
+En citas Con Vehículo, basta con escribir la Placa * (y opcionalmente marca/modelo si el cliente los indica) o elegir un vehículo existente; si la placa ya está registrada, autocompleta los datos automáticamente.
+
+Alta automática en Clientes y Vehículos al marcar «Atendida»: al pulsar ✔ Atendida, verifica si el cliente y la placa ya existen en el directorio; si son nuevos, los crea automáticamente en Clientes y Vehículos (local y en Supabase) sin duplicar registros existentes, dejando el vehículo listo para completarle el resto de los datos después.
+
+En el registro de citas activas, confirmadas, atendidas, canceladas y todas, el nombre del cliente está en un texto plano y es un poco difícil de ver. Puede ser en texto plano, pero tiene que ser más visible, más grande. Tanto la fecha, la hora y el cliente tienen que ser en un texto más visible, no necesariamente oscuro, pero sí quizás más grande. Quizás poner de primero la el nombre de la persona, cliente Luis Chino, y la cuestión que dice cita colocarlo en otro orden. Igual el tema por la que viene la cita porque no se ve muy bien, que dice revisión de falla, por ejemplo, diagnóstico o lo que sea, la descripción al motivo de servicio, ponerlo también de una manera que se que se pueda ver bien, que se pueda que se pueda notar bien, porque se complica bastante al revisar el tema de la cita. Lo otro es que en esa parte hay iconos tipo emoji. Vamos a colocarle tipo texto plano.
+
+Tus archivos actualizados (Versión 1.563) están listos:
+
+index542.html (Versión 1.563): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se mejoró en el registro de Citas (Activas, Confirmadas, Atendidas, Canceladas y Todas)
+Cliente de primero y más grande: ahora cada tarjeta abre directamente con Cliente: [Nombre] en tipografía más grande y legible (1.12rem), dejando el número de cita (Cita: CIT-...) reubicado abajo junto al dato del presupuesto enlazado.
+
+Fecha y hora más visibles: justo debajo del nombre aparece una línea propia con Fecha: ... | Hora: ... en texto más grande (0.96rem) respetando el formato AM/PM configurado.
+
+Motivo / Servicio destacado: se colocó en un recuadro diferenciado con etiqueta MOTIVO / SERVICIO y letra más grande (0.98rem) para identificar al instante a qué viene el vehículo o el cliente (y sus notas debajo si tiene).
+
+Texto plano sin emojis: se eliminaron todos los íconos tipo emoji en las tarjetas, etiquetas, botones y ventanas de Confirmar y Reprogramar de la agenda, dejando todo en texto plano limpio (Reprogramada, Confirmación enviada, Dirección:, Ver Presupuesto, Confirmar, Reprogramar, Atendida, WhatsApp, Cancelar, Eliminar).
+
+En expediente vamos a agregarle expedientes, que termine en ese, expedientes. En los módulos donde esté la tarjeta expediente, cambiarlo a expedientes. Y dentro de expedientes y mantenimiento, entonces colocar expedientes y mantenimientos. Hay tres tarjetas, una que dice vehículos en CRM, mantenimiento registrado y alertas próximas vencidas. Vamos a eliminar esa tarjeta para que quede más limpio la ventana.
+
+Listo, los cambios quedaron aplicados en index542.html (Versión 1.564):
+
+index542.html (Versión 1.564): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se actualizó en la v1.564
+Tarjeta renombrada a «Expedientes»: se cambió «Expediente» a Expedientes en todos los módulos donde aparece la tarjeta (Máster, Máster Standalone, Administración y Mánager), así como en Configuración del Taller → Tarjetas de roles y en el mapa de colores de tarjetas.
+
+Encabezado interno actualizado: dentro de la pantalla de expedientes (renderCRMVehiculos), el título pasó de «Expediente y Mantenimiento» a Expedientes y Mantenimientos.
+
+Vista más limpia: se eliminó el bloque completo de las tres tarjetas KPI superiores (Vehículos en CRM, Mantenimientos Registrados y Alertas Próximas / Vencidas), dejando directo el buscador, los filtros y el listado de vehículos.
+
+En la ventana de expedientes y mantenimiento que acabamos de editar, vamos a poner en la esquina superior derecha la cantidad de registros como en otras ventanas, así sabemos qué cantidad de registros hay allí en un texto plano.
+
+Listo, ya quedó agregado el contador en texto plano en la esquina superior derecha de Expedientes y Mantenimientos en index542.html (Versión 1.565):
+
+index542.html (Versión 1.565): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se agregó
+En el encabezado de Expedientes y Mantenimientos (renderCRMVehiculos), ahora aparece alineado a la esquina superior derecha el texto plano X registro(s) con el mismo formato discreto que en Clientes, Servicios y Gestionar Órdenes, actualizándose en vivo al usar el buscador o los filtros (Todos, Próximos / Vencidos, Vencidos).
+
+Estoy analizando punto de equilibrio en el módulo Máster y quisiera saber cuánto sería o le tendría yo que pagar la hora de trabajo al mecánico. Obviamente enlazado al porcentaje de ganancia si está configurado así. Pero ponme una solución para eso. Y si encontramos una solución, entonces agregar una en la configuración, en la parte de ganancia o en la parte de mejor en la parte de de objetivo el el precio por hora {entre-paréntesis} mecánico. Y la idea es calcularlo en base al precio por hora el porcentaje de ganancia del mecánico según esté establecido o del mánager. Entonces esa es la parte que es complicada porque si está uno ganando 30 y el otro 20, es la parte que me complica, pero al final es para saber, para modo informativo, decirle al mecánico cuánto ganaría por hora de trabajo.
+
+Para resolver el caso de trabajadores con porcentajes distintos sin que un promedio te distorsione la cifra, la solución más limpia es calcular el valor por hora de forma individual a partir del Precio por Hora al cliente (el que calcula o fija tu módulo de Punto de Equilibrio) usando el esquema que ya tiene cargado cada persona en el Paso 1 (Trabajadores).
+
+Cómo se calcula según el esquema de cada trabajador
+Supongamos que tu Precio por hora al cliente queda en $30/h, trabajas 8h laborables/día y el taller factura 4h vendibles/día por técnico (24 días/mes):
+
+Perfil / Esquema	Fórmula	Ganancia por hora facturada	Estimado diario (4h vendibles)
+Mecánico A (30%)	$30 × 30%	$9.00 / h	~$36.00 / día
+Mecánico B (20%)	$30 × 20%	$6.00 / h	~$24.00 / día
+Mánager (10% sobre el taller)	$30 × 10% por cada hora vendida	$3.00 / h (por técnico)	~$24.00 / día (con 2 técnicos)
+Sueldo fijo ($400/mes)	$400 ÷ (24 días × 4h)	$4.17 / h facturada (o $2.08/h de jornada)	~$16.67 / día
+Mixto (Sueldo + %)	(Sueldo ÷ horas vendibles/mes) + ($30 × %)	Suma de ambos	Base diaria + comisión
+Por qué funciona mejor el desglose que un promedio
+Si todos los mecánicos tienen el mismo porcentaje (por ejemplo, todos al 40%), basta una sola línea: Precio por hora (Mecánico 40%): $12.00/h.
+
+Si tienen porcentajes distintos (30%, 20%, etc.), un promedio (25% = $7.50/h) no le sirve ni al de 30% ni al de 20%. En cambio, al desglosarlo por persona (o agrupado por nivel de %), puedes decirle exactamente a cada mecánico cuánto gana por hora trabajada.
+
+Diferencia clave para explicárselo al mecánico: conviene mostrar el valor por hora facturada (la hora de mano de obra cobrada al cliente, ej. $9.00/h) y, al lado como referencia, su estimado diario según las horas vendibles configuradas (4h/día = $36/día). Así evitas el malentendido clásico de que el mecánico multiplique $9 × 8 horas de estadía = $72 cuando solo facturó 4 horas reales.
+
+Diferencia entre Mecánico y Mánager: al mecánico el monto le aplica a sus propias horas facturadas; al mánager no operativo a comisión le aplica sobre cada hora facturada por el equipo (si hay 3 mecánicos facturando 4h cada uno, son 12h/día × $3 = $36/día).
+
+Cómo lo integraríamos en el módulo de Punto de Equilibrio
+En el Paso 5 (5. Objetivo Principal) de la ventana Configurar —justo debajo de Precio por hora deseado / Piso y Techo— agregamos un bloque compacto en vivo llamado Pago por hora al personal (informativo) que se recalcula al instante mientras cambias el precio por hora o el modo de objetivo:
+
+Si todos los técnicos comparten el mismo %: muestra una tarjeta simple de una línea con el valor exacto por hora (y si hay mánager a %, una segunda línea para él).
+
+Si hay distintos % o esquemas mixtos: muestra una lista limpia con cada trabajador cargado en el Paso 1:
+
+Nombre (Rol • Esquema) → $X.XX / h facturada (~$YY / día a Zh vendibles).
+
+Opcional en la pantalla principal de Punto de Equilibrio: dentro de la tarjeta superior Precio por hora (debajo del monto grande al cliente), añadir un resumen discreto en texto plano —o un botón desplegable pequeño Ver pago/hora por trabajador— para consultarlo rápido sin entrar a Configurar y que incluso se actualice si mueves el slider de horas.
+
+Detalle técnico a tener en cuenta: hoy tu motor de Punto de Equilibrio promedia el % solo de quienes tienen marcado Operativo. Si tienes un Mánager no operativo que también cobra % sobre toda la mano de obra, podemos asegurarnos de que en este cálculo informativo aparezca correctamente identificado (y, si quieres, también sumarlo al costo variable de la fórmula del punto de equilibrio).
+
+¿Te parece bien mostrar este desglose en el Paso 5 (Objetivo Principal) y además dejar un resumen/desplegable en la tarjeta superior de Precio por hora, o prefieres que viva únicamente dentro de Configurar → 5. Objetivo Principal?
+
+Me parece excelente todo lo que dijiste, vamos a implementar absolutamente todo. Y el desglose está en el paso cinco, objetivo principal, y además dejar un resumen despegable en la tarjeta superior. Eso sí, que sea bastante discreto y bonito, porque la idea de ese módulo es que sea fácil de ver todo. Y adicional, en configuración, quisiera que el gasto fijo total, sumando los sueldos fijos más los gastos fijos, se refleje en la parte final de gastos, donde dice total de gastos, y sume el gasto de los sueldos más los gastos fijos, para saber exactamente cuál es el total de los gastos fijos.
+
+Listo, quedaron implementadas todas las mejoras en el módulo Punto de Equilibrio en index542.html (Versión 1.566):
+
+index542.html (Versión 1.566): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se agregó en la v1.566
+Desglose en vivo Precio por hora (Mecánico / Personal) en Configurar → Paso 5 (5. Objetivo Principal):
+
+Calcula y muestra automáticamente cuánto gana por hora cada trabajador incluido en el Paso 1 según su esquema real (Porcentaje, Sueldo fijo o Sueldo + %), junto con su estimado diario a las horas vendibles configuradas.
+
+Diferencia correctamente entre mecánicos operativos (por cada hora que facturan) y mánager / personal no operativo a comisión (por cada hora facturada del taller).
+
+Se recalcula en tiempo real al cambiar entre Mantener objetivo mensual y Fijar precio por hora, o al ajustar el precio deseado, el piso o el techo.
+
+Resumen desplegable discreto en la tarjeta superior Precio por hora:
+
+En la parte inferior de la tarjeta Precio por hora aparece una franja limpia y discreta que resume el pago por hora del mecánico (un valor único si todos tienen el mismo porcentaje, o el rango si manejan porcentajes distintos) con el botón Ver desglose ▾ / Ocultar ▴.
+
+Al mover el slider de horas vendibles, tanto el resumen como el desglose individual se actualizan en vivo.
+
+Comisión de personal no operativo incluida en el cálculo del Punto de Equilibrio:
+
+Si tienes un mánager o supervisor no operativo con porcentaje de comisión incluido en costos, ese porcentaje ahora se suma automáticamente a la carga variable de comisiones para que el punto de equilibrio y la tarifa por hora sean exactos.
+
+Total de gastos fijos real en Configurar → Paso 2 (2. Gastos):
+
+Al final del Paso 2 ahora se muestra un recuadro con Gastos fijos + Sueldos fijos y el Total de gastos fijos: $X / mes, actualizándose en vivo al agregar/eliminar gastos de la lista o al editar Otros gastos fijos.
+
+en adelante en el acerca de configuración de master. Colocar un breve resumen de las actualizaciones que se le van haciendo a la aplicación.
+
+Listo, quedó implementado el historial resumido de actualizaciones dentro de Configuración (Máster) → Acerca de en index542.html (Versión 1.567), y de ahora en adelante cada cambio que hagamos quedará registrado ahí automáticamente:
+
+index542.html (Versión 1.567): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se agregó
+Bloque Resumen de actualizaciones exclusivo en Máster: al entrar en Configuración → Acerca de desde el módulo Máster, debajo de Autorizado a aparece una tarjeta compacta con desplazamiento vertical listando cada versión (v1.567 • Actual, v1.566, v1.565), su fecha y un resumen breve de las mejoras.
+
+Vista limpia para otros roles: en los módulos de Administración, Mánager y Mecánico, Acerca de conserva su vista simple (versión, animación y taller autorizado).
+
+Estructura lista para futuras versiones: se centralizó en HISTORIAL_ACTUALIZACIONES_APP para ir sumando cada nueva versión al principio de la lista en los próximos ajustes.
+
+Debido a que hemos agregado recientemente varias cosas adicionales, dime si hay que agregar algo en el SQL de Supabase y dame el código para hacerlo.
+
+Sí conviene ejecutar un script de actualización seguro (idempotente) en Supabase → SQL Editor.
+
+La mayoría de los módulos nuevos recientes (Proveedores, Garantías, Expedientes/CRM, Punto de Equilibrio, Control de Versiones APK, Horarios y Cronómetro) ya se guardan dentro de la tabla configuracion y no requieren tablas nuevas.
+
+Sin embargo, sí se agregaron columnas nuevas en tablas existentes (vehiculos, ordenes_trabajo, catalogo_servicios, usuarios) y algunas tablas de respaldo recientes (pruebas_ruta, cuentas_por_cobrar, cobros_recurrentes, solicitudes_licencia). Si esas columnas faltan en Supabase, la app evita el error descartándolas al guardar (y el enlace público de historial_vehiculo.html necesita km_actual, millas_actual y fecha_actualizacion en vehiculos para actualizar el tablero desde el QR).   
+historial_vehiculo.html
++ 1
+
+Qué actualiza este SQL (sin borrar ningún dato existente)
+vehiculos: agrega columnas de kilometraje, millas (unidad_km, millas_inicial, millas_actual), notas y auditoría de fechas.
+
+ordenes_trabajo: agrega soporte real en tabla para órdenes compartidas (mecanicos_asignados, managers_asignados, es_compartida), trazabilidad de cronómetro (timer_iniciado_por, timer_iniciado_por_nombre, tiempo_base_min, estado_anterior) y fechas.
+
+catalogo_servicios: agrega configuración de recordatorios preventivos (requiere_recordatorio, recurrencia_km, recurrencia_meses).
+
+usuarios: agrega telefono, cedula, frecuencia_sueldo, sin_acceso y horario_individual.
+
+Tablas recientes: asegura que existan pruebas_ruta (con puntos jsonb para el mapa interactivo Leaflet y reporte.html), cuentas_por_cobrar, cobros_recurrentes, citas, presupuestos, cajas_diarias, notificaciones y solicitudes_licencia.
+
+Storage (3 buckets): habilita permisos completos (SELECT, INSERT, UPDATE, DELETE) en fotos-taller, videotaller y reportes-taller para subir archivos y permitir el borrado limpio desde gestion_talleres.html.
+
+Recarga de esquema: ejecuta NOTIFY pgrst, 'reload schema' para que la API REST reconozca las columnas nuevas al instante.   
+gestion_talleres.html
++ 1
+
+Código SQL para ejecutar en Supabase → SQL Editor
+Copia y ejecuta todo este bloque de una sola vez:
+
+SQL
+-- ============================================================================
+-- ACTUALIZACIÓN INCREMENTAL SEGURA PARA TALLERPLUS (v1.567)
+-- Es 100% seguro ejecutarlo varias veces: NO borra ni sobreescribe datos.
+-- ============================================================================
+
+-- 1. COLUMNAS NUEVAS EN TABLAS PRINCIPALES
+ALTER TABLE IF EXISTS public.vehiculos
+  ADD COLUMN IF NOT EXISTS km_inicial TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS km_actual TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS kilometraje TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS unidad_km TEXT DEFAULT 'KM',
+  ADD COLUMN IF NOT EXISTS millas_inicial TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS millas_actual TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS notas TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS creado_por TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS fecha_creacion TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS actualizado_por TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS fecha_actualizacion TEXT DEFAULT '';
+
+ALTER TABLE IF EXISTS public.ordenes_trabajo
+  ADD COLUMN IF NOT EXISTS mecanicos_asignados JSONB DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS managers_asignados JSONB DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS es_compartida TEXT DEFAULT 'NO',
+  ADD COLUMN IF NOT EXISTS timer_iniciado_por TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS timer_iniciado_por_nombre TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS estado_anterior TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS tiempo_base_min NUMERIC DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS creado_por TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS fecha_creacion TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS actualizado_por TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS fecha_actualizacion TEXT DEFAULT '';
+
+ALTER TABLE IF EXISTS public.catalogo_servicios
+  ADD COLUMN IF NOT EXISTS requiere_recordatorio TEXT DEFAULT 'NO',
+  ADD COLUMN IF NOT EXISTS recurrencia_km NUMERIC DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS recurrencia_meses NUMERIC DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS creado_por TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS fecha_creacion TEXT DEFAULT '';
+
+ALTER TABLE IF EXISTS public.usuarios
+  ADD COLUMN IF NOT EXISTS telefono TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS cedula TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS frecuencia_sueldo TEXT DEFAULT 'SEMANAL',
+  ADD COLUMN IF NOT EXISTS sin_acceso TEXT DEFAULT 'NO',
+  ADD COLUMN IF NOT EXISTS horario_individual JSONB DEFAULT NULL;
+
+ALTER TABLE IF EXISTS public.clientes
+  ADD COLUMN IF NOT EXISTS creado_por TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS fecha_creacion TEXT DEFAULT '';
+
+ALTER TABLE IF EXISTS public.finanzas
+  ADD COLUMN IF NOT EXISTS id_mecanico TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS vehiculo_ref TEXT DEFAULT '';
+
+-- 2. TABLAS RECIENTES (SE CREAN SOLO SI NO EXISTEN)
+CREATE TABLE IF NOT EXISTS public.pruebas_ruta (
+  id_prueba TEXT PRIMARY KEY,
+  taller_id TEXT NOT NULL DEFAULT 'TALLER_DEFAULT',
+  id_ot TEXT DEFAULT '',
+  placa TEXT DEFAULT '',
+  cliente_nombre TEXT DEFAULT '',
+  id_conductor TEXT DEFAULT '',
+  conductor_nombre TEXT DEFAULT '',
+  iniciado_por_id TEXT DEFAULT '',
+  iniciado_por_nombre TEXT DEFAULT '',
+  autorizado_por TEXT DEFAULT '',
+  fecha_solicitud TEXT DEFAULT '',
+  fecha_autorizacion TEXT DEFAULT '',
+  hora_salida TEXT DEFAULT '',
+  hora_retorno TEXT DEFAULT '',
+  motivo TEXT DEFAULT '',
+  estado TEXT DEFAULT 'SOLICITADA',
+  distancia_km NUMERIC DEFAULT 0,
+  puntos JSONB DEFAULT '[]'::jsonb
+);
+
+ALTER TABLE IF EXISTS public.pruebas_ruta
+  ADD COLUMN IF NOT EXISTS iniciado_por_id TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS iniciado_por_nombre TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS distancia_km NUMERIC DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS puntos JSONB DEFAULT '[]'::jsonb;
+
+CREATE TABLE IF NOT EXISTS public.cuentas_por_cobrar (
+  id_cxc TEXT PRIMARY KEY,
+  taller_id TEXT NOT NULL DEFAULT 'TALLER_DEFAULT',
+  fecha_creacion TEXT DEFAULT '',
+  fecha_vencimiento TEXT DEFAULT '',
+  cliente_nombre TEXT DEFAULT '',
+  cliente_telefono TEXT DEFAULT '',
+  vehiculo_ref TEXT DEFAULT '',
+  concepto TEXT DEFAULT '',
+  monto_total NUMERIC DEFAULT 0,
+  abonado NUMERIC DEFAULT 0,
+  metodo_pago TEXT DEFAULT '',
+  estado_pago TEXT DEFAULT 'PENDIENTE',
+  recurrente_activado TEXT DEFAULT 'NO',
+  id_recurrente_vinculado TEXT DEFAULT ''
+);
+
+ALTER TABLE IF EXISTS public.cuentas_por_cobrar
+  ADD COLUMN IF NOT EXISTS recurrente_activado TEXT DEFAULT 'NO',
+  ADD COLUMN IF NOT EXISTS id_recurrente_vinculado TEXT DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS public.cobros_recurrentes (
+  id_rec TEXT PRIMARY KEY,
+  taller_id TEXT NOT NULL DEFAULT 'TALLER_DEFAULT',
+  titulo TEXT DEFAULT '',
+  frecuencia TEXT DEFAULT 'MENSUAL',
+  monto NUMERIC DEFAULT 0,
+  tipo_mov TEXT DEFAULT 'INGRESO',
+  modo_ejecucion TEXT DEFAULT 'AUTOMATICO',
+  proxima_fecha TEXT DEFAULT '',
+  ultima_ejecucion TEXT DEFAULT '',
+  metodo_pago TEXT DEFAULT '',
+  cliente_nombre TEXT DEFAULT '',
+  vehiculo_ref TEXT DEFAULT '',
+  activo TEXT DEFAULT 'SI',
+  creado_por TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS public.citas (
+  id_cita TEXT PRIMARY KEY,
+  taller_id TEXT NOT NULL DEFAULT 'TALLER_DEFAULT',
+  fecha TEXT DEFAULT '',
+  hora TEXT DEFAULT '',
+  tipo_cita TEXT DEFAULT 'PERSONA',
+  cliente_nombre TEXT DEFAULT '',
+  cliente_telefono TEXT DEFAULT '',
+  vehiculo_ref TEXT DEFAULT '',
+  motivo TEXT DEFAULT '',
+  id_presupuesto TEXT DEFAULT '',
+  estado TEXT DEFAULT 'PROGRAMADA'
+);
+
+CREATE TABLE IF NOT EXISTS public.presupuestos (
+  id_presupuesto TEXT PRIMARY KEY,
+  taller_id TEXT NOT NULL DEFAULT 'TALLER_DEFAULT',
+  fecha TEXT DEFAULT '',
+  cliente_nombre TEXT DEFAULT '',
+  cliente_telefono TEXT DEFAULT '',
+  vehiculo_ref TEXT DEFAULT '',
+  notas TEXT DEFAULT '',
+  items JSONB DEFAULT '[]'::jsonb,
+  total NUMERIC DEFAULT 0,
+  creado_por TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS public.cajas_diarias (
+  id_caja TEXT PRIMARY KEY,
+  taller_id TEXT NOT NULL DEFAULT 'TALLER_DEFAULT',
+  fecha TEXT DEFAULT '',
+  estado TEXT DEFAULT 'ABIERTA',
+  hora_apertura TEXT DEFAULT '',
+  usuario_apertura TEXT DEFAULT '',
+  saldos_iniciales JSONB DEFAULT '{}'::jsonb,
+  total_inicial NUMERIC DEFAULT 0,
+  notas_apertura TEXT DEFAULT '',
+  hora_cierre TEXT DEFAULT '',
+  usuario_cierre TEXT DEFAULT '',
+  ingresos_dia NUMERIC DEFAULT 0,
+  gastos_dia NUMERIC DEFAULT 0,
+  utilidad_dia NUMERIC DEFAULT 0,
+  saldo_esperado_total NUMERIC DEFAULT 0,
+  arqueo_real JSONB DEFAULT '{}'::jsonb,
+  total_contado_real NUMERIC DEFAULT 0,
+  diferencias JSONB DEFAULT '{}'::jsonb,
+  diferencia_total NUMERIC DEFAULT 0,
+  notas_cierre TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS public.notificaciones (
+  id_notif TEXT PRIMARY KEY,
+  taller_id TEXT NOT NULL DEFAULT 'TALLER_DEFAULT',
+  fecha_hora TEXT DEFAULT '',
+  id_ot TEXT DEFAULT '',
+  placa TEXT DEFAULT '',
+  cliente_nombre TEXT DEFAULT '',
+  evento TEXT DEFAULT '',
+  detalle TEXT DEFAULT '',
+  mensaje TEXT DEFAULT '',
+  mecanico TEXT DEFAULT '',
+  estado TEXT DEFAULT 'PENDIENTE',
+  aprobado_por TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS public.solicitudes_licencia (
+  id_solicitud TEXT PRIMARY KEY,
+  fecha_hora TEXT DEFAULT '',
+  empresa TEXT DEFAULT '',
+  rif TEXT DEFAULT '',
+  telefono TEXT DEFAULT '',
+  correo TEXT DEFAULT '',
+  codigo_10 TEXT DEFAULT '',
+  taller_id_sugerido TEXT DEFAULT '',
+  estado TEXT DEFAULT 'PENDIENTE'
+);
+
+-- 3. ÍNDICES POR taller_id PARA CONSULTAS RÁPIDAS
+CREATE INDEX IF NOT EXISTS idx_pruebas_ruta_taller ON public.pruebas_ruta (taller_id);
+CREATE INDEX IF NOT EXISTS idx_cxc_taller ON public.cuentas_por_cobrar (taller_id);
+CREATE INDEX IF NOT EXISTS idx_cobros_rec_taller ON public.cobros_recurrentes (taller_id);
+CREATE INDEX IF NOT EXISTS idx_citas_taller ON public.citas (taller_id);
+CREATE INDEX IF NOT EXISTS idx_presupuestos_taller ON public.presupuestos (taller_id);
+CREATE INDEX IF NOT EXISTS idx_cajas_diarias_taller ON public.cajas_diarias (taller_id);
+CREATE INDEX IF NOT EXISTS idx_notificaciones_taller ON public.notificaciones (taller_id);
+
+-- 4. DESACTIVAR RLS EN TABLAS NUEVAS (COHERENTE CON EL RESTO DEL PROYECTO)
+ALTER TABLE public.pruebas_ruta DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cuentas_por_cobrar DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cobros_recurrentes DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.citas DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.presupuestos DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cajas_diarias DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notificaciones DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.solicitudes_licencia DISABLE ROW LEVEL SECURITY;
+
+-- 5. PERMISOS DE STORAGE PARA LOS 3 BUCKETS (FOTOS, VIDEOS Y REPORTES)
+DROP POLICY IF EXISTS "gestor_storage_select_talleres" ON storage.objects;
+DROP POLICY IF EXISTS "gestor_storage_insert_talleres" ON storage.objects;
+DROP POLICY IF EXISTS "gestor_storage_update_talleres" ON storage.objects;
+DROP POLICY IF EXISTS "gestor_storage_delete_talleres" ON storage.objects;
+
+CREATE POLICY "gestor_storage_select_talleres"
+ON storage.objects FOR SELECT TO anon, authenticated
+USING (bucket_id IN ('fotos-taller', 'videotaller', 'reportes-taller'));
+
+CREATE POLICY "gestor_storage_insert_talleres"
+ON storage.objects FOR INSERT TO anon, authenticated
+WITH CHECK (bucket_id IN ('fotos-taller', 'videotaller', 'reportes-taller'));
+
+CREATE POLICY "gestor_storage_update_talleres"
+ON storage.objects FOR UPDATE TO anon, authenticated
+USING (bucket_id IN ('fotos-taller', 'videotaller', 'reportes-taller'));
+
+CREATE POLICY "gestor_storage_delete_talleres"
+ON storage.objects FOR DELETE TO anon, authenticated
+USING (bucket_id IN ('fotos-taller', 'videotaller', 'reportes-taller'));
+
+-- 6. RECARGAR CACHÉ DE ESQUEMA DE SUPABASE REST (PostgREST)
+NOTIFY pgrst, 'reload schema';
+Una vez ejecutado y que aparezca Success, todas las tablas, columnas nuevas y permisos de Storage quedarán alineados con la versión 1.567.
+
+las ordenes de trabajo en gestionar ordenes, ordenes activas, ordenes de trabajo en los distintos modulos aparecen desordenadas, quisiera que aparecieran en orden por fecha los mas recientes hasta arriba, colocarle un numero con en el historial de mantenimiento de expedientes para que sea mas facil de ver para el trabajador si hay algo que falta aclarar dimelo
+
+Detecté exactamente por qué se desordenan: al cargar ordenes_trabajo desde Supabase no se ordena por fecha, así que PostgreSQL devuelve las filas en el orden físico interno (cada vez que se edita una orden, cambia de posición) y la app solo aplicaba .reverse() sobre ese orden.
+
+Antes de aplicarlo en index542.html, confírmame estos 3 detalles rápidos para dejarlo exactamente como lo necesitas:
+
+Cómo quieres la numeración en la burbuja (mismo estilo redondo que en Historial de Mantenimiento de Expedientes):
+
+Opción A (igual que Expedientes): descendente, donde la orden más reciente arriba tiene el número más alto (ej. si hay 25 órdenes, arriba sale 25 y la primera/más antigua abajo sale 1).
+
+Opción B: ascendente visual (1 la más reciente arriba, 2, 3…).
+
+Además, al aplicar un filtro (ej. En Pausa o Mis trabajos del mecánico): ¿prefieres que la burbuja muestre el número dentro de esa lista o el número histórico global de la orden en el taller?
+
+Qué listas incluir:
+
+Seguro: Gestionar Órdenes (Máster), Órdenes Activas (Mánager/Máster), Órdenes de trabajo y Trabajos Terminados (Mecánico).
+
+¿También lo aplicamos en Entregas, Cobros (órdenes pendientes) y Buscar?
+
+Fecha de referencia para ordenar:
+
+Ordenar todas por fecha y hora de ingreso (fecha_ingreso, más reciente arriba), ¿o en Trabajos Terminados / Entregas prefieres ordenar por fecha de finalización/entrega cuando exista?
+
+Con tus respuestas lo implemento en la v1.568 y lo dejo anotado en Acerca de.
+
+en la pregunta la opcion b y ademas aplicar el filtro, pregunta 2 tambien aplicar en entregas, cobros, y buscar, pregunta 3 trabajos terminados entregas ordenar por fecha de finalizacion
+
+Listo, ya quedaron ordenadas cronológicamente y numeradas las órdenes de trabajo en todos los módulos en index542.html (Versión 1.568), y el resumen quedó anotado en Configuración (Máster) → Acerca de:
+
+index542.html (Versión 1.568): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se implementó en la v1.568
+Ordenamiento cronológico real (más recientes arriba):
+
+Por fecha y hora de ingreso (fecha_ingreso descendente): Gestionar Órdenes (Máster), Órdenes Activas (Mánager/Máster), Órdenes de trabajo (Mecánico), Cobros (órdenes pendientes y cuentas por cobrar manuales) y Buscar (ordena todas las coincidencias antes de mostrar los 40 resultados más recientes). También el escaneo QR por placa abre siempre la orden más reciente de ese vehículo.
+
+Por fecha y hora de finalización (descendente): Trabajos Terminados (Mecánico) y Entregas (Mánager/Máster). Al terminar una orden o cambiar su estado a LISTO / ENTREGADO, se guarda automáticamente la fecha de finalización (con respaldo en configuracion y fecha_actualizacion, sin requerir SQL adicional).
+
+Numeración visual ascendente (1, 2, 3…) con filtro aplicado:
+
+Cada tarjeta muestra la burbuja numerada (card-badge-count, igual a Historial de Mantenimiento en Expedientes) junto a la placa: 1 siempre es la orden más reciente arriba y la numeración se recalcula según el filtro o búsqueda activa.
+
+En las tarjetas se muestra además la fecha/hora correspondiente (o Fin: ... en Trabajos Terminados y Entregas) y el contador de registros en la esquina superior derecha.
+
+Historial en Acerca de (Máster):
+
+Se añadió la entrada v1.568 • Actual (26/12/2026) al bloque Resumen de actualizaciones.
+
+En el módulo manager, en entregas, en la parte inferior, colocar el historial de entregas. Que sea un historial sencillo. Y obviamente colocado según la fecha de entrega, los primero que se hayan entregado aparezcan hasta abajo, lo último que se hayan entregado aparezcan hasta arriba.
+
+Listo, quedó agregado el Historial de Entregas al final de la vista Entregas del módulo Mánager en index542.html (Versión 1.569), junto con su registro en Acerca de (Máster):
+
+index542.html (Versión 1.569): 
+
+Ícono de HTML
+index542
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se implementó en la v1.569
+Sección Historial de Entregas en la parte inferior de Entregas: aparece debajo de los vehículos pendientes por entregar (LISTO), con su contador X registro(s) en texto plano a la derecha.
+
+Ordenado por fecha de entrega (fecha_entrega descendente): los últimos vehículos entregados aparecen arriba (numerados desde 1) y los primeros que se entregaron quedan abajo.
+
+Diseño sencillo y compacto: cada fila muestra número consecutivo, placa, #OT, fecha y hora de entrega, cliente/vehículo, monto total (o GARANTÍA) y estado de pago; al tocar cualquier fila se abre el detalle de la orden.
+
+Historial en Acerca de (Máster): se agregó la entrada v1.569 • Actual (26/12/2026) al resumen de actualizaciones.
+
+En nueva recepción en mánager en nivel de combustible agregar un elemento o botón adicional que diga no marca. La idea de ese botón es que si el vehículo llega con problemas para la medición del combustible, se selecciona ese y excluye al taller de de alguna un reclamo por el tema de combustible. Entonces, al presionar ese botón, se tiene que colocar automáticamente como observación o dentro de las observaciones que el vehículo no marca combustible, adicional del mensaje que se le envía con la nivel de combustible y que diga no marca combustible.
+
+Listo, se implementó el botón No marca en Nivel de Combustible junto con la observación automática y el envío en mensajes y reportes en index542.html (Versión 1.570) y reporte.html, con su registro en Configuración (Máster) → Acerca de:
+
+index542.html (Versión 1.570): 
+
+Ícono de HTML
+index542
+ HTML 
+reporte.html (actualizado): 
+
+Ícono de HTML
+reporte
+ HTML 
+Paquete completo actualizado (.zip): 
+
+Ícono de ZIP
+index542_paquete_completo
+ ZIP 
+Qué se agregó en la v1.570
+Botón No marca en Nivel de Combustible: aparece en Nueva Recepción (Mánager) y en Editar Orden (Máster), con resaltado en ámbar cuando se selecciona.
+
+Observación automática excluyente: al presionar No marca, se inserta automáticamente en Observaciones de Recepción (notas_internas) el texto "El vehículo no marca combustible (se excluye al taller de reclamos por nivel de combustible)." y se muestra un aviso visual debajo del selector; si se cambia a otro nivel (Reserva, 1/4, 1/2, 3/4, Lleno), esa línea automática se retira sin borrar otras observaciones escritas manualmente.
+
+Mensaje de WhatsApp al cliente: ahora incluye siempre la línea Nivel de combustible: *...* (mostrando *No marca combustible* cuando se elige No marca) junto con la línea Observaciones: con la nota de exclusión.
+
+Detalle de orden, PDF y Reporte Web (reporte.html): muestran No marca combustible en el nivel de combustible y el bloque de Observaciones debajo del motivo de ingreso.
+
+Sin cambios necesarios en Supabase: se usa la columna notas_internas ya existente en ordenes_trabajo.
+
+
+
+
+
+
+
+Gemini es una IA y puede cometer errores.
+
+Updating vehicle service reporting documents
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -911,12 +1545,13 @@
             <span><strong>Placa:</strong> ${escR(ot.placa || "-")}</span>
             <span><strong>Ingreso:</strong> ${escR(fmtFechaR(ot.fecha_ingreso))}</span>
             <span><strong>Kilometraje:</strong> ${escR(ot.kilometraje ? Number(ot.kilometraje).toLocaleString("es-VE") + " km" : "-")}</span>
-            <span><strong>Combustible:</strong> ${escR(ot.nivel_combustible || "-")}</span>
+            <span><strong>Combustible:</strong> ${escR((() => { const nc = String(ot.nivel_combustible || "").trim(); return (nc.toLowerCase() === "no marca" || nc.toLowerCase() === "no marca combustible") ? "No marca combustible" : (nc || "-"); })())}</span>
           </div>
         </div>
         <div style="font-size:.88rem;margin-bottom:8px;"><strong>Cliente:</strong> ${escR(ot.cliente_nombre || "-")}</div>
         <div class="box">
           <div><strong>Motivo de ingreso:</strong> ${escR(ot.motivo_ingreso || "-")}</div>
+          ${(() => { const ncLow = String(ot.nivel_combustible || "").trim().toLowerCase(); const esNM = (ncLow === "no marca" || ncLow === "no marca combustible"); const obsR = String(ot.notas_internas || ot.observaciones || "").trim() || (esNM ? "El vehículo no marca combustible (se excluye al taller de reclamos por nivel de combustible)." : ""); return obsR ? `<div style="margin-top:6px;white-space:pre-line;"><strong>Observaciones:</strong> ${escR(obsR)}</div>` : ""; })()}
           ${ot.diagnostico_mecanico ? `<div style="margin-top:6px;"><strong>Diagnóstico:</strong> ${escR(ot.diagnostico_mecanico)}</div>` : ""}
         </div>
       </div>
@@ -1016,3 +1651,5 @@
 </script>
 </body>
 </html>
+reporte.html
+Mostrando reporte.html.
