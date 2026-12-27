@@ -40,6 +40,11 @@
     .photo-card { border: 1.5px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #f8fafc; cursor: pointer; }
     .photo-card img { width: 100%; height: 135px; object-fit: cover; display: block; background: #e2e8f0; }
     .photo-cap { padding: 7px 9px; font-size: 0.76rem; }
+    .pdf-list { display: flex; flex-direction: column; gap: 9px; }
+    .pdf-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border: 1.5px solid #cbd5e1; border-left: 5px solid #dc2626; border-radius: 12px; padding: 11px 13px; background: #f8fafc; }
+    .pdf-item-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 190px; }
+    .pdf-badge-ico { width: 36px; height: 36px; border-radius: 9px; background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.7rem; flex-shrink: 0; }
+    .btn-open-pdf { display: inline-flex; align-items: center; gap: 5px; padding: 8px 13px; border-radius: 10px; background: #dc2626; color: #fff; font-size: 0.8rem; font-weight: 800; text-decoration: none; }
 
     .btn-print { padding: 8px 14px; border-radius: 10px; background: #1e293b; color: #fff; border: none; font-size: 0.82rem; font-weight: 800; cursor: pointer; }
     .muted { font-size: 0.86rem; color: #64748b; }
@@ -137,6 +142,32 @@
       return id.startsWith("VID-") || desc.startsWith("[VIDEO") || url.indexOf("/videotaller/") !== -1 || /\.(mp4|webm|mov|m4v|mkv|avi)(\?|#|$)/i.test(url);
     }
 
+    function esRegistroPdf(item) {
+      if (!item) return false;
+      var id = String(item.id_foto || "").toUpperCase();
+      var desc = String(item.descripcion || "").toUpperCase();
+      var url = String(item.url_full || item.url_thumb || "").toLowerCase();
+      return id.startsWith("PDF-") || desc.startsWith("[PDF") || url.indexOf("/documentos-taller/") !== -1 || /\.pdf(\?|#|$)/i.test(url);
+    }
+
+    function esPdfPrivadoVh(item) {
+      if (!item) return false;
+      return /^\[PDF:PRIVADO\]/i.test(String(item.descripcion || "").trim());
+    }
+
+    function etiquetaEtapaPdfVh(etapa) {
+      var m = {
+        PRE_ESCANEO: "Pre-Escaneo OBD2",
+        POST_ESCANEO: "Post-Escaneo OBD2",
+        DIAGNOSTICO: "Diagnóstico",
+        OSCILOSCOPIO: "Osciloscopio / Sensores",
+        MODULOS: "Módulos (TCM/ABS/Airbag)",
+        OTRO: "Documento PDF"
+      };
+      var k = String(etapa || "DIAGNOSTICO").trim().toUpperCase();
+      return m[k] || k;
+    }
+
     function fmtFechaHora(iso) {
       if (!iso) return "-";
       var d = new Date(iso);
@@ -216,6 +247,7 @@
       var recsVeh = Array.isArray(state.recsVeh) ? state.recsVeh : [];
       var historialCombinado = Array.isArray(state.historialCombinado) ? state.historialCombinado : [];
       var fotosSoloImg = Array.isArray(state.fotosSoloImg) ? state.fotosSoloImg : [];
+      var pdfsPublicos = Array.isArray(state.pdfsPublicos) ? state.pdfsPublicos : [];
 
       var proximosHtml = recsVeh.length
         ? `<div class="next-grid">${recsVeh.map(function(rec) {
@@ -281,6 +313,33 @@
           }).join("")
         : `<p class="muted">Aún no hay mantenimientos registrados en el historial de este vehículo.</p>`;
 
+      var pdfsHtml = pdfsPublicos.length
+        ? `<div class="pdf-list">${pdfsPublicos.map(function(p, idxPdf) {
+            var uPdf = p.url_full || p.url_thumb || "";
+            var titPdf = String(p.descripcion || "").replace(/^\[PDF(?::[^\]]*)?\]\s*/i, "").trim() || ("Reporte de Escáner #" + (idxPdf + 1));
+            var etqPdf = etiquetaEtapaPdfVh(p.etapa);
+            var kmP = parsearNumeroKm(p.km_ot);
+            var kmPDisp = esMillas ? Math.round(kmP / KM_POR_MILLA) : kmP;
+            return `
+              <div class="pdf-item">
+                <div class="pdf-item-left">
+                  <div class="pdf-badge-ico">PDF</div>
+                  <div style="min-width:0; flex:1;">
+                    <div class="hist-title">${esc(titPdf)}</div>
+                    <div class="sub">
+                      <strong>${esc(etqPdf)}</strong>
+                      ${p.id_ot ? ` • Orden <strong>${esc(p.id_ot)}</strong>` : ""}
+                      ${kmP > 0 ? ` • ${kmPDisp.toLocaleString("es-VE")} ${uDist}` : ""}
+                      ${p.fecha ? ` • ${esc(fmtFechaHora(p.fecha))}` : ""}
+                    </div>
+                  </div>
+                </div>
+                <a class="btn-open-pdf no-print" href="${esc(uPdf)}" target="_blank" rel="noopener noreferrer">Abrir PDF ↗</a>
+              </div>
+            `;
+          }).join("")}</div>`
+        : "";
+
       var fotosHtml = fotosSoloImg.length
         ? `<div class="photo-grid">${fotosSoloImg.map(function(f, i) {
             var u = f.url_full || f.url_thumb || "";
@@ -334,6 +393,11 @@
           <h2 id="vh-hist-title">🛠 Historial de Mantenimientos (${historialCombinado.length})</h2>
           <div id="vh-hist-wrap">${histHtml}</div>
         </div>
+
+        ${pdfsPublicos.length ? `<div class="card">
+          <h2>📄 Reportes de Escáner y Diagnóstico (PDF) (${pdfsPublicos.length})</h2>
+          ${pdfsHtml}
+        </div>` : ""}
 
         <div class="card">
           <h2>📷 Fotos del Vehículo (${fotosSoloImg.length})</h2>
@@ -520,7 +584,17 @@
 
         var fotosSoloImg = fotos.filter(function(f) {
           var u = f && (f.url_full || f.url_thumb || "");
-          return !!u && !esRegistroVideo(f);
+          return !!u && !esRegistroVideo(f) && !esRegistroPdf(f);
+        });
+
+        var pdfsPublicos = fotos.filter(function(f) {
+          var u = f && (f.url_full || f.url_thumb || "");
+          return !!u && esRegistroPdf(f) && !esPdfPrivadoVh(f);
+        }).map(function(f) {
+          var otRel = ots.find(function(o) { return String(o.id_ot) === String(f.id_ot); }) || null;
+          return Object.assign({}, f, { km_ot: otRel ? otRel.kilometraje : 0 });
+        }).sort(function(a, b) {
+          return String(b.fecha || "").localeCompare(String(a.fecha || ""));
         });
 
         var estadoActual = {
@@ -536,6 +610,7 @@
           recsVeh: recsVeh,
           historialCombinado: historialCombinado,
           fotosSoloImg: fotosSoloImg,
+          pdfsPublicos: pdfsPublicos,
           crmData: crmData
         };
         window._vhEstadoActual = estadoActual;
