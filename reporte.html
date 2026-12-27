@@ -150,7 +150,7 @@
 </div>
 
 <div class="wrap" style="margin-top:6px;">
-  <div class="rep-ver-corner">Versión 0.11</div>
+  <div class="rep-ver-corner">Versión 0.12</div>
 </div>
 
 <script>
@@ -189,7 +189,8 @@
     "1. La garantía cubre únicamente la mano de obra y los servicios expresamente detallados en esta orden de trabajo durante el período de vigencia indicado (días o kilometraje, lo que ocurra primero).\n" +
     "2. No cubre daños ocasionados por mal uso, sobrecarga, falta de mantenimiento, recalentamiento, intervención de terceros ni fallas en componentes distintos a los reparados.\n" +
     "3. Los repuestos suministrados por el cliente no cuentan con garantía por parte del taller; los repuestos suministrados por el taller se rigen por la garantía del fabricante o proveedor.\n" +
-    "4. Para hacer válida la garantía es indispensable presentar esta orden de trabajo y traer el vehículo al taller para su diagnóstico técnico previo.";
+    "4. Para hacer válida la garantía es indispensable presentar esta orden de trabajo y traer el vehículo al taller para su diagnóstico técnico previo.\n" +
+    "5. En caso de requerirse aprobación de presupuesto, pago o suministro de repuestos por parte del cliente, el trabajo será pausado temporalmente para que el técnico pueda atender otros vehículos en taller. Una vez recibido el repuesto físico en manos del taller, la orden se reincorporará automáticamente al final de la cola de trabajo del técnico asignado.";
 
   var _repFotos = [];
   var _repIdx = 0;
@@ -652,13 +653,14 @@
     var encTid = encodeURIComponent(tid);
     var encId = encodeURIComponent(idClean);
 
-    var [ots, tareas, fotos, vehs, cfgs, pruebasRows] = await Promise.all([
+    var [ots, tareas, fotos, vehs, cfgs, pruebasRows, otsActivasCola] = await Promise.all([
       fetch(`${SUPA_URL_R}/rest/v1/ordenes_trabajo?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`${SUPA_URL_R}/rest/v1/tareas_repuestos?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`${SUPA_URL_R}/rest/v1/fotos_ot?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`${SUPA_URL_R}/rest/v1/vehiculos?taller_id=eq.${encTid}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`${SUPA_URL_R}/rest/v1/configuracion?taller_id=eq.${encTid}&select=clave,valor`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
-      fetch(`${SUPA_URL_R}/rest/v1/pruebas_ruta?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => [])
+      fetch(`${SUPA_URL_R}/rest/v1/pruebas_ruta?taller_id=eq.${encTid}&id_ot=eq.${encId}`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch(`${SUPA_URL_R}/rest/v1/ordenes_trabajo?taller_id=eq.${encTid}&estado=not.in.(LISTO,ENTREGADO)&select=id_ot,id_mecanico,mecanicos_asignados,estado,fecha_ingreso,timer_inicio`, { headers: hdrs }).then(r => r.ok ? r.json() : []).catch(() => [])
     ]);
 
     var mapC = {};
@@ -833,15 +835,107 @@
         }).join("")}</div>`
       : `<p class="muted">No hay videos registrados en esta orden.</p>`;
 
+    function clasificarRepItemR(t) {
+      if (!t || String(t.tipo || "").toUpperCase() !== "REPUESTO") return "NORMAL";
+      var dUp = String(t.descripcion || "").toUpperCase();
+      if (dUp.indexOf("[REPUESTO_EN_MANO]") !== -1 || dUp.indexOf("[APROBADO_MGR]") !== -1) return "EN_MANO";
+      if (dUp.indexOf("[PRESUPUESTO_APROB]") !== -1) return "APROBADO_ESPERA_FISICO";
+      if (dUp.indexOf("[SOLICITUD]") !== -1 || dUp.indexOf("REPUESTO FALTANTE") !== -1 || dUp.indexOf("[DETIENE]") !== -1 || String(t.detiene_trabajo || "").toUpperCase() === "SI") return "PENDIENTE_APROBACION";
+      return "NORMAL";
+    }
+
+    var repPendAprobCntR = 0, repEspFisCntR = 0;
+    ts.forEach(function(t) {
+      var stI = clasificarRepItemR(t);
+      if (stI === "PENDIENTE_APROBACION") repPendAprobCntR++;
+      else if (stI === "APROBADO_ESPERA_FISICO") repEspFisCntR++;
+    });
+
+    var colaMapaR = {};
+    if (mapC.cola_turnos_ot_v1) {
+      try { colaMapaR = JSON.parse(mapC.cola_turnos_ot_v1) || {}; } catch (e) {}
+    }
+    var regColaR = colaMapaR[idClean] || {};
+    var mecIdOtR = String(ot.id_mecanico || "").trim();
+    if (!mecIdOtR && Array.isArray(ot.mecanicos_asignados) && ot.mecanicos_asignados[0]) {
+      mecIdOtR = String(ot.mecanicos_asignados[0].id_usuario || "").trim();
+    }
+    var esEsperaRepR = (estadoKey === "ESPERA_REPUESTOS" || repPendAprobCntR > 0 || repEspFisCntR > 0) && estadoKey !== "LISTO" && estadoKey !== "ENTREGADO";
+    var faseRepR = repPendAprobCntR > 0 ? "ESPERANDO_APROBACION" : (repEspFisCntR > 0 ? "ESPERANDO_FISICO" : (estadoKey === "ESPERA_REPUESTOS" ? "ESPERANDO_APROBACION" : "NINGUNA"));
+
+    var turnoColaR = 0, totalColaR = 0;
+    var reingresoColaR = !!(regColaR.reingreso_cola || (snap && snap.cola_info && snap.cola_info.reingresoCola));
+    if (!esEsperaRepR && estadoKey !== "LISTO" && estadoKey !== "ENTREGADO") {
+      var activosMecR = (Array.isArray(otsActivasCola) ? otsActivasCola : []).filter(function(o) {
+        if (!o || !o.id_ot) return false;
+        var stO = String(o.estado || "").toUpperCase();
+        if (stO === "LISTO" || stO === "ENTREGADO" || stO === "ESPERA_REPUESTOS") return false;
+        var mO = String(o.id_mecanico || "").trim();
+        if (!mO && Array.isArray(o.mecanicos_asignados) && o.mecanicos_asignados[0]) mO = String(o.mecanicos_asignados[0].id_usuario || "").trim();
+        var matchMec = mecIdOtR ? (mO === mecIdOtR) : (!mO);
+        return matchMec;
+      });
+      if (!activosMecR.some(function(o) { return String(o.id_ot || "").trim().toUpperCase() === idClean; })) {
+        activosMecR.push(ot);
+      }
+      activosMecR.sort(function(a, b) {
+        var actA = (a.timer_inicio && String(a.timer_inicio).trim()) ? 0 : 1;
+        var actB = (b.timer_inicio && String(b.timer_inicio).trim()) ? 0 : 1;
+        if (actA !== actB) return actA - actB;
+        var rA = colaMapaR[String(a.id_ot || "").trim().toUpperCase()] || {};
+        var rB = colaMapaR[String(b.id_ot || "").trim().toUpperCase()] || {};
+        var tsA = Number(rA.cola_ts || 0) || (Date.parse(String(a.fecha_ingreso || "").replace(" ", "T")) || 0);
+        var tsB = Number(rB.cola_ts || 0) || (Date.parse(String(b.fecha_ingreso || "").replace(" ", "T")) || 0);
+        if (tsA !== tsB) return tsA - tsB;
+        return String(a.id_ot || "").localeCompare(String(b.id_ot || ""));
+      });
+      totalColaR = activosMecR.length;
+      var idxColR = activosMecR.findIndex(function(o) { return String(o.id_ot || "").trim().toUpperCase() === idClean; });
+      turnoColaR = idxColR >= 0 ? (idxColR + 1) : (snap && snap.cola_info ? Number(snap.cola_info.turno || 0) : 0);
+    }
+
+    var colaBannerHtmlR = "";
+    if (esEsperaRepR) {
+      colaBannerHtmlR = `
+        <div class="box" style="margin-bottom:10px;background:#ede9fe;border:1.5px solid #7c3aed;color:#4c1d95;">
+          <div style="font-weight:900;font-size:.92rem;">${faseRepR === "ESPERANDO_FISICO" ? "📦 Presupuesto Aprobado — Esperando Repuesto Físico en Taller" : "⏳ Trabajo en Pausa — Esperando Aprobación / Repuesto"}</div>
+          <div style="font-size:.82rem;font-weight:600;margin-top:4px;color:#334155;line-height:1.45;">
+            Mientras se gestiona la aprobación y la entrega física del repuesto en el taller, su turno queda temporalmente suspendido para que el técnico pueda atender otros vehículos. Una vez que el repuesto físico esté en manos del taller, su vehículo se reincorporará automáticamente al final de la cola de trabajo de su técnico asignado.
+          </div>
+        </div>`;
+    } else if (estadoKey === "EN_PROCESO" && ot.timer_inicio) {
+      colaBannerHtmlR = `
+        <div class="box" style="margin-bottom:10px;background:#dcfce7;border:1.5px solid #16a34a;color:#14532d;">
+          <div style="font-weight:900;font-size:.9rem;">🔧 En Progreso — Su vehículo está siendo atendido actualmente (Turno #1)</div>
+        </div>`;
+    } else if (turnoColaR > 0 && estadoKey !== "LISTO" && estadoKey !== "ENTREGADO") {
+      colaBannerHtmlR = `
+        <div class="box" style="margin-bottom:10px;background:#dbeafe;border:1.5px solid #2563eb;color:#1e3a8a;">
+          <div style="font-weight:900;font-size:.9rem;">📋 En Cola de Trabajo del Técnico — Turno #${turnoColaR} de ${totalColaR}</div>
+          <div style="font-size:.81rem;font-weight:600;margin-top:3px;color:#1e293b;">
+            ${reingresoColaR
+              ? "Repuesto físico recibido en taller. Su vehículo fue reincorporado al final de la cola tras la pausa por repuesto; le avisaremos apenas el técnico retome la reparación."
+              : (turnoColaR === 1 ? "Su vehículo es el siguiente en ser atendido por el técnico asignado." : "Su vehículo se encuentra en turno de atención; le notificaremos en cuanto el técnico inicie el trabajo.")}
+          </div>
+        </div>`;
+    }
+
     var tareasHtml = ts.length
       ? `<table>
           <thead><tr><th>Tipo</th><th>Descripción</th><th>Cant.</th><th>Subtotal</th></tr></thead>
           <tbody>${ts.map(function(t) {
             var cant = Number(t.cantidad || 1);
             var sub = cant * Number(t.precio_venta || 0);
+            var stItem = clasificarRepItemR(t);
+            var descLimp = String(t.descripcion || "").replace(/\[(?:SOLICITUD|PRESUPUESTO_APROB|REPUESTO_EN_MANO|APROBADO_MGR|PRUEBA_RUTA)\]\s*/gi, "").trim();
+            var pillRep = stItem === "PENDIENTE_APROBACION"
+              ? ` <span class="badge b-purple" style="font-size:.66rem;">Esp. aprobación</span>`
+              : (stItem === "APROBADO_ESPERA_FISICO"
+                  ? ` <span class="badge b-amber" style="font-size:.66rem;">Aprobado • Esp. físico</span>`
+                  : (stItem === "EN_MANO" ? ` <span class="badge b-ok" style="font-size:.66rem;">Repuesto en mano</span>` : ""));
             return `<tr>
               <td><span class="badge ${t.tipo === "REPUESTO" ? "b-amber" : "b-ok"}">${t.tipo === "REPUESTO" ? "Repuesto" : "Servicio"}</span></td>
-              <td><strong>${escR(t.descripcion)}</strong></td>
+              <td><strong>${escR(descLimp)}</strong>${pillRep}</td>
               <td>${cant}</td>
               <td><strong>$${sub.toFixed(2)}</strong></td>
             </tr>`;
@@ -937,6 +1031,7 @@
           </div>
           <span class="badge ${estadoBadgeCls}">${escR(estadoLabel)}</span>
         </div>
+        ${colaBannerHtmlR}
         ${esGarantiaRep ? `
         <div class="box" style="margin-bottom:10px;background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;">
           <div style="font-weight:900;font-size:.92rem;">&#128737; ORDEN DE GARANTÍA${garIdOrig ? " &bull; Ref. Orden Original: " + escR(garIdOrig) : ""}</div>
